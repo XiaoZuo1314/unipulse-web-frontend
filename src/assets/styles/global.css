@@ -1,0 +1,7 @@
+/* 全局颜色 */
+:root {
+  --color-primary: #333333;
+  --color-secondary: #333333cc;
+  --color-tertiary: #33333399;
+  --color-hover: #6ea8fa;
+}
