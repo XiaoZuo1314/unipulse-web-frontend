@@ -1,0 +1,46 @@
+<script setup lang="ts">
+import { ref } from "vue"
+
+defineOptions({ name: 'TopNav' })
+
+const dataSource = [
+  {
+    label: '选项1',
+    value: '选项1',
+  },
+];
+const value = ref('');
+</script>
+
+<template>
+  <!-- 顶部导航栏组件 -->
+  <div class="top-nav ">
+    <header class="flex justify-between h-[72px] leading-[72px]">
+      <div class="logo flex">
+        <a href="#" class=" w-16 self-center ">
+          <img src="../../assets/images/logo2.png" alt="">
+        </a>
+        <p class="text-[#6DC1F9] cursor-pointer">知校</p>
+      </div>
+
+      <!-- 搜索框组件 -->
+      <div
+        class="search-container w-[533px] self-center bg-[var(--color-bg)] pl-3 pr-3 rounded-2xl h-10 leading-10 flex">
+        <a-auto-complete v-model:value="value" class="w-full self-center"
+          popup-class-name="certain-category-search-dropdown" :dropdown-match-select-width="500" :options="dataSource"
+          :bordered="false" placeholder="请输入搜索内容">
+        </a-auto-complete>
+        <div class="input-button  w-10 h-10 flex justify-center cursor-pointer">
+          <img src="../../assets/icons/搜索.svg" alt="" class="w-5 h-5 self-center ">
+        </div>
+      </div>
+      <!-- 右菜单 -->
+      <div class="right-menu flex text-[var(--color-secondary)] cursor-pointer">
+        <div class="creator-center hover:bg-[var(--color-bg)] rounded-3xl h-10 leading-10 self-center px-4 ">创作中心</div>
+        <div class="login hover:bg-[var(--color-bg)] rounded-3xl h-10 leading-10 self-center px-4">登录</div>
+      </div>
+    </header>
+  </div>
+</template>
+
+<style lang="scss" scoped></style>
