@@ -1,0 +1,163 @@
+// Ant Design Vue 主题配置
+// 覆盖 Ant Design Vue 默认字体为 HarmonyOS
+
+// 全局字体配置
+.ant-typography,
+.ant-btn,
+.ant-input,
+.ant-select,
+.ant-menu,
+.ant-table,
+.ant-form,
+.ant-card,
+.ant-modal,
+.ant-drawer,
+.ant-notification,
+.ant-message,
+.ant-tooltip,
+.ant-popover,
+.ant-dropdown,
+.ant-breadcrumb,
+.ant-pagination,
+.ant-steps,
+.ant-tabs,
+.ant-collapse,
+.ant-tree,
+.ant-transfer,
+.ant-upload,
+.ant-calendar,
+.ant-date-picker,
+.ant-time-picker,
+.ant-cascader,
+.ant-auto-complete,
+.ant-mention,
+.ant-rate,
+.ant-slider,
+.ant-switch,
+.ant-tag,
+.ant-progress,
+.ant-spin,
+.ant-alert,
+.ant-badge,
+.ant-avatar,
+.ant-list,
+.ant-anchor,
+.ant-back-top,
+.ant-divider,
+.ant-layout,
+.ant-affix,
+.ant-grid,
+.ant-row,
+.ant-col {
+  font-family: 'HarmonyOS' !important;
+}
+
+// 特定组件字体配置
+.ant-select-dropdown,
+.ant-dropdown-menu,
+.ant-menu-submenu-popup,
+.ant-tooltip-inner,
+.ant-popover-inner,
+.ant-modal-content,
+.ant-drawer-content {
+  font-family: 'HarmonyOS', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif !important;
+}
+
+// 输入框和文本相关组件
+.ant-input,
+.ant-input-affix-wrapper,
+.ant-select-selection-item,
+.ant-select-selection-placeholder,
+.ant-auto-complete-input,
+.ant-mentions,
+.ant-cascader-input {
+  font-family: 'HarmonyOS' !important;
+}
+
+// 按钮组件
+.ant-btn {
+  font-family: 'HarmonyOS' !important;
+  font-weight: 400;
+}
+
+// 表格组件
+.ant-table {
+  font-family: 'HarmonyOS' !important;
+}
+
+.ant-table-thead > tr > th,
+.ant-table-tbody > tr > td {
+  font-family: 'HarmonyOS' !important;
+}
+
+// 菜单组件
+.ant-menu {
+  font-family: 'HarmonyOS' !important;
+}
+
+.ant-menu-item,
+.ant-menu-submenu-title {
+  font-family: 'HarmonyOS' !important;
+}
+
+// 表单组件
+.ant-form-item-label > label {
+  font-family: 'HarmonyOS' !important;
+}
+
+// 消息提示组件
+.ant-message,
+.ant-notification {
+  font-family: 'HarmonyOS' !important;
+}
+
+// 标签页组件
+.ant-tabs-tab {
+  font-family: 'HarmonyOS' !important;
+}
+
+// 面包屑组件
+.ant-breadcrumb {
+  font-family: 'HarmonyOS' !important;
+}
+
+// 分页组件
+.ant-pagination {
+  font-family: 'HarmonyOS' !important;
+}
+
+// 步骤条组件
+.ant-steps-item-title,
+.ant-steps-item-description {
+  font-family: 'HarmonyOS' !important;
+}
+
+// 卡片组件
+.ant-card {
+  font-family: 'HarmonyOS' !important;
+}
+
+.ant-card-head-title,
+.ant-card-body {
+  font-family: 'HarmonyOS' !important;
+}
+
+// 列表组件
+.ant-list-item {
+  font-family: 'HarmonyOS' !important;
+}
+
+// 树形控件
+.ant-tree {
+  font-family: 'HarmonyOS' !important;
+}
+
+.ant-tree-title {
+  font-family: 'HarmonyOS' !important;
+}
+
+// 确保所有 Ant Design 组件都使用 HarmonyOS 字体和 16px 字体大小
+[class*="ant-"] {
+  font-family: 'HarmonyOS' !important;
+  font-size: 16px !important;
+}

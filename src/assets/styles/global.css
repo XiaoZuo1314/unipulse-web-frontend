@@ -6,3 +6,30 @@
   --color-hover: #6ea8fa;
   --color-bg: #f7f7f7;
 }
+
+/* Ant Design Vue 字体配置 */
+:root {
+  --ant-font-family: 'HarmonyOS';
+  --ant-font-size: 16px;
+}
+
+/* 全局字体设置 */
+* {
+  font-family: 'HarmonyOS';
+  font-size: 16px;
+}
+
+/* 特别针对 Ant Design Vue 组件 */
+.ant-app {
+  font-family: 'HarmonyOS' !important;
+  font-size: 16px !important;
+}
+
+/* 覆盖 Ant Design Vue 的默认字体大小 */
+.ant-row,
+.ant-col,
+.ant-layout,
+.ant-layout-content,
+[class*="ant-"] {
+  font-size: 16px !important;
+}

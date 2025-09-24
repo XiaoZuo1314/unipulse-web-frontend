@@ -1,0 +1,240 @@
+<script setup lang="ts">
+defineOptions({ name: 'FsWaterfall' })
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from "vue";
+import type { IWaterFallProps, ICardItem, IBookCardPos } from "@/api/FsWaterfall/type";
+import { throttle, debounce } from "lodash";
+
+const props = defineProps<IWaterFallProps>();
+
+defineSlots<{
+  item(props: { item: ICardItem; imageHeight: number; index: number }): any;
+}>();
+
+const containerRef = ref<HTMLDivElement | null>(null);
+
+const listRef = ref<HTMLDivElement | null>(null);
+
+const resizeObserver = new ResizeObserver(() => {
+  handleResize();
+});
+
+const state = reactive({
+  isFinish: false,
+  loading: false,
+  page: 1,
+  cardWidth: 0,
+  cardList: [] as ICardItem[],
+  cardPos: [] as IBookCardPos[],
+  columnHeight: new Array(props.column).fill(0) as number[],
+  preLen: 0,
+});
+
+const minColumn = computed(() => {
+  let minIndex = -1,
+    minHeight = Infinity;
+
+  state.columnHeight.forEach((item, index) => {
+    if (item < minHeight) {
+      minHeight = item;
+      minIndex = index;
+    }
+  });
+
+  return {
+    minIndex,
+    minHeight,
+  };
+});
+
+watch(
+  () => props.column,
+  () => {
+    handleResize();
+  }
+);
+
+const getCardList = async (page: number, pageSize: number) => {
+  if (state.isFinish) return;
+  state.loading = true;
+  const list = await props.request(page, pageSize);
+  state.page++;
+  if (!list.length) {
+    state.isFinish = true;
+    return;
+  }
+  state.cardList = [...state.cardList, ...list];
+  computedCardPos(list);
+  state.loading = false;
+};
+
+const computedCardPos = async (list: ICardItem[]) => {
+  computedImageHeight(list);
+  await nextTick();
+  computedRealDomPos(list);
+};
+
+const computedImageHeight = (list: ICardItem[]) => {
+  list.forEach((item) => {
+    const imageHeight = Math.floor((item.height * state.cardWidth) / item.width);
+    state.cardPos.push({
+      width: state.cardWidth,
+      imageHeight: imageHeight,
+      cardHeight: 0,
+      x: 0,
+      y: 0,
+    });
+  });
+};
+
+const computedRealDomPos = (list: ICardItem[]) => {
+  const children = listRef.value!.children;
+  list.forEach((_, index) => {
+    const nextIndex = state.preLen + index;
+    const cardHeight = children[nextIndex].getBoundingClientRect().height;
+    if (index < props.column && state.cardList.length <= props.pageSize) {
+      state.cardPos[nextIndex] = {
+        ...state.cardPos[nextIndex],
+        cardHeight: cardHeight,
+        x: nextIndex % props.column !== 0 ? nextIndex * (state.cardWidth + props.gap) : 0,
+        y: 0,
+      };
+      state.columnHeight[nextIndex] = cardHeight + props.gap;
+    } else {
+      const { minIndex, minHeight } = minColumn.value;
+      state.cardPos[nextIndex] = {
+        ...state.cardPos[nextIndex],
+        cardHeight: cardHeight,
+        x: minIndex ? minIndex * (state.cardWidth + props.gap) : 0,
+        y: minHeight,
+      };
+      state.columnHeight[minIndex] += cardHeight + props.gap;
+    }
+  });
+  state.preLen = state.cardPos.length;
+};
+
+const init = () => {
+  if (containerRef.value) {
+    const containerWidth = containerRef.value.clientWidth;
+    state.cardWidth = (containerWidth - props.gap * (props.column - 1)) / props.column;
+    getCardList(state.page, props.pageSize);
+    resizeObserver.observe(containerRef.value);
+  }
+};
+onMounted(() => {
+  init();
+});
+
+// 使用Lodash的debounce函数处理窗口大小变化，300ms延迟执行
+const handleResize = debounce(() => {
+  const containerWidth = containerRef.value!.clientWidth;
+  state.cardWidth = (containerWidth - props.gap * (props.column - 1)) / props.column;
+  state.columnHeight = new Array(props.column).fill(0);
+  state.cardPos = [];
+  state.preLen = 0;
+  computedCardPos(state.cardList);
+}, 300);
+
+// 使用Lodash的throttle函数，每16ms最多执行一次（约60fps）
+const handleScroll = throttle(() => {
+  // 确保容器存在
+  if (!containerRef.value) return;
+  // 使用解构赋值获取滚动相关属性
+  const { scrollTop, clientHeight, scrollHeight } = containerRef.value;
+  // 计算距离底部的距离
+  const distanceToBottom = scrollHeight - clientHeight - scrollTop;
+  // 当距离底部小于等于设定值且当前未在加载时，触发加载
+  if (distanceToBottom <= props.bottom && !state.loading) {
+    getCardList(state.page, props.pageSize);
+  }
+}, 16, {
+  // 立即执行第一次调用
+  leading: true,
+  // 在延迟结束后执行最后一次调用
+  trailing: true
+});
+
+// 卸载取消监听
+onUnmounted(() => {
+  return containerRef.value && resizeObserver.unobserve(containerRef.value)
+});
+
+
+</script>
+
+<template>
+  <!-- 瀑布流容器 -->
+  <div class="fs-waterfall-container" ref="containerRef" @scroll="handleScroll">
+    <!-- 瀑布流列表 -->
+    <div class="fs-waterfall-list" ref="listRef">
+      <!-- 瀑布流卡片 -->
+      <div class="fs-waterfall-item" v-for="(item, index) in state.cardList" :key="item.id" :style="{
+        width: `${state.cardWidth}px`,
+        transform: `translate3d(${state.cardPos[index]?.x}px, ${state.cardPos[index]?.y}px, 0)`,
+      }">
+        <slot name="item" :item="item" :index="index" :imageHeight="state.cardPos[index].imageHeight"></slot>
+      </div>
+      <!-- 加载中 -->
+      <div class="loading" v-if="state.loading && !state.isFinish"
+        :style="{ top: Math.max(...state.columnHeight) + 'px' }">
+        <a-spin size="small" />
+        <span class="loading-text">加载中...</span>
+      </div>
+    </div>
+  </div>
+
+</template>
+
+
+<style lang="scss" scoped>
+.fs-waterfall {
+  &-container {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    overflow-y: scroll; // 注意需要提前设置展示滚动条，如果等数据展示再出现滚动造成计算偏差
+    overflow-x: hidden;
+  }
+
+  &-list {
+    width: 100%;
+    position: relative;
+
+    .loading {
+      position: absolute;
+      left: 50%;
+      top: 10px;
+      transform: translateX(-50%);
+      width: 100%;
+      text-align: center;
+      color: #666;
+      font-size: 14px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+
+      .loading-text {
+        color: #1890ff;
+        font-weight: 500;
+      }
+
+      &.finished {
+        .finished-text {
+          color: #52c41a;
+          font-weight: 500;
+        }
+      }
+    }
+  }
+
+  &-item {
+    position: absolute;
+    left: 0;
+    top: 0;
+    box-sizing: border-box;
+    transition: all 0.2s;
+  }
+}
+</style>

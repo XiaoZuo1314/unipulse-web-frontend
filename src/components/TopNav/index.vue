@@ -25,7 +25,7 @@ const value = ref('');
 
       <!-- 搜索框组件 -->
       <div
-        class="search-container w-[533px] self-center bg-[var(--color-bg)] pl-3 pr-3 rounded-2xl h-10 leading-10 flex">
+        class="search-container w-[533px] self-center bg-[var(--color-bg)] pl-3 pr-3 rounded-full h-10 leading-10 flex ml-8">
         <a-auto-complete v-model:value="value" class="w-full self-center"
           popup-class-name="certain-category-search-dropdown" :dropdown-match-select-width="500" :options="dataSource"
           :bordered="false" placeholder="请输入搜索内容">
@@ -35,9 +35,9 @@ const value = ref('');
         </div>
       </div>
       <!-- 右菜单 -->
-      <div class="right-menu flex text-[var(--color-secondary)] cursor-pointer">
-        <div class="creator-center hover:bg-[var(--color-bg)] rounded-3xl h-10 leading-10 self-center px-4 ">创作中心</div>
-        <div class="login hover:bg-[var(--color-bg)] rounded-3xl h-10 leading-10 self-center px-4">登录</div>
+      <div class="right-menu flex text-[var(--color-secondary)] cursor-pointer ">
+        <div class="creator-center hover:bg-[var(--color-bg)] rounded-full h-10 leading-10 self-center px-4 ">创作中心</div>
+        <div class="login hover:bg-[var(--color-bg)] rounded-full h-10 leading-10 self-center px-4">登录</div>
       </div>
     </header>
   </div>
