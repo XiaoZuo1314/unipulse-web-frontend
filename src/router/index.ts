@@ -8,6 +8,10 @@ const router = createRouter({
       component: () => import('@/views/layout/index.vue'),
     },
     {
+      path: '/login',
+      component: () => import('@/views/login/index.vue'),
+    },
+    {
       path: '/',
       redirect: '/home',
     },

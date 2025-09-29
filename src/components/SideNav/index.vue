@@ -9,6 +9,32 @@ const activeIndex = ref(0)
 const handleItemClick = (index: number) => {
   activeIndex.value = index
 }
+const sideList = ref([
+  {
+    name: '发现',
+    icon: 'home',
+  },
+  {
+    name: '关注',
+    icon: 'user',
+  },
+  {
+    name: '通知',
+    icon: 'notification',
+  },
+  {
+    name: '视频',
+    icon: 'video',
+  },
+  {
+    name: '消息',
+    icon: 'message',
+  },
+  {
+    name: '个人中心',
+    icon: 'user',
+  },
+])
 </script>
 
 <template>
@@ -20,13 +46,13 @@ const handleItemClick = (index: number) => {
         <div class="channel-list-content flex flex-col gap-2 ">
           <li
             class="channel-list-item hover:bg-[var(--color-bg)] rounded-full cursor-pointer transition-colors duration-200 text-[var(--color-primary)] font-semibold"
-            :class="{ 'bg-[var(--color-bg)] font-medium': activeIndex === (item - 1) }" v-for="item in 3" :key="item"
-            @click="handleItemClick(item - 1)">
+            :class="{ 'bg-[var(--color-bg)] font-medium': activeIndex === sideList.indexOf(item) }"
+            v-for="item in sideList" :key="item.name" @click="handleItemClick(sideList.indexOf(item))">
             <div class="flex w-full h-10 sm:h-12 items-center gap-2 sm:gap-3 pl-2 sm:pl-4">
               <div class="side-nav-icon w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0">
                 <img src="../../assets/icons/home.svg" alt="">
               </div>
-              <span class="text-sm sm:text-base truncate">发现 {{ item }}</span>
+              <span class="text-sm sm:text-base truncate">{{ item.name }}</span>
             </div>
           </li>
         </div>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue"
+import { useRouter } from "vue-router";
 
 defineOptions({ name: 'TopNav' })
 
@@ -10,6 +11,7 @@ const dataSource = [
   },
 ];
 const value = ref('');
+const router = useRouter()
 </script>
 
 <template>
@@ -37,7 +39,8 @@ const value = ref('');
       <!-- 右菜单 -->
       <div class="right-menu flex text-[var(--color-secondary)] cursor-pointer ">
         <div class="creator-center hover:bg-[var(--color-bg)] rounded-full h-10 leading-10 self-center px-4 ">创作中心</div>
-        <div class="login hover:bg-[var(--color-bg)] rounded-full h-10 leading-10 self-center px-4">登录</div>
+        <div class="login hover:bg-[var(--color-bg)] rounded-full h-10 leading-10 self-center px-4"
+          @click="router.push('/login')">登录</div>
       </div>
     </header>
   </div>

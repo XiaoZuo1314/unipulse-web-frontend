@@ -1,14 +1,28 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
 import TopNav from '@/components/TopNav/index.vue'
 import SideNav from '@/components/SideNav/index.vue'
+
+const route = useRoute()
+
+// 判断是否为全屏页面（如登录页）
+const isFullScreenPage = computed(() => {
+  const fullScreenRoutes = ['/login', '/register'] // 可以添加更多需要全屏的路由
+  return fullScreenRoutes.includes(route.path)
+})
 </script>
 
 <template>
-  <!-- 配置ant-design-vue的语言包 -->
+  <!-- 全屏页面布局 -->
+  <div v-if="isFullScreenPage" class="h-screen w-screen">
+    <router-view></router-view>
+  </div>
 
-  <div class="h-screen flex justify-center">
+  <!-- 正常页面布局 -->
+  <div v-else class="h-screen flex justify-center">
     <!-- 居中容器 -->
-    <div class="w-full 2xl:container  flex flex-col">
+    <div class="w-full 2xl:container flex flex-col">
       <!-- 顶部导航栏 -->
       <TopNav></TopNav>
       <!-- 主体内容区域 -->
@@ -19,14 +33,13 @@ import SideNav from '@/components/SideNav/index.vue'
         </div>
         <!-- 内容区域 -->
         <div class="flex-1 overflow-hidden">
-          <div class="content pl-8 ">
+          <div class="content pl-8">
             <router-view></router-view>
           </div>
         </div>
       </div>
     </div>
   </div>
-
 </template>
 
 <style scoped>

@@ -9,9 +9,9 @@ const props = defineProps<IWaterFallProps>();
 defineSlots<{
   item(props: { item: ICardItem; imageHeight: number; index: number }): any;
 }>();
-
+// 获取瀑布流容器
 const containerRef = ref<HTMLDivElement | null>(null);
-
+// 获取容器里的列表
 const listRef = ref<HTMLDivElement | null>(null);
 
 const resizeObserver = new ResizeObserver(() => {
@@ -19,27 +19,26 @@ const resizeObserver = new ResizeObserver(() => {
 });
 
 const state = reactive({
-  isFinish: false,
-  loading: false,
-  page: 1,
-  cardWidth: 0,
-  cardList: [] as ICardItem[],
-  cardPos: [] as IBookCardPos[],
-  columnHeight: new Array(props.column).fill(0) as number[],
-  preLen: 0,
+  isFinish: false, // 判断是否没有数据，后续用于不再发送请求
+  loading: false, // 请求中的提示
+  page: 1, // 当前请求的页码
+  cardWidth: 0,// 卡片的宽度
+  cardList: [] as ICardItem[], // 存储api返回的卡片数据
+  cardPos: [] as IBookCardPos[], // 卡片摆放位置信息
+  columnHeight: new Array(props.column).fill(0) as number[], // 存储每列的高度，进行初始化操作
+  preLen: 0,// 上一次的卡片列表长度，用于计算当前卡片的索引
 });
+
 
 const minColumn = computed(() => {
   let minIndex = -1,
     minHeight = Infinity;
-
   state.columnHeight.forEach((item, index) => {
     if (item < minHeight) {
       minHeight = item;
       minIndex = index;
     }
   });
-
   return {
     minIndex,
     minHeight,

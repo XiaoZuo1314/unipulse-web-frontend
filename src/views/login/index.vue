@@ -1,14 +1,652 @@
 <script setup lang="ts">
-// import {ref} from "vue"
+import { reactive, ref } from "vue"
 defineOptions({ name: 'UniLogin' })
+
+// 点击注册时切换页面
+const containerContent = ref<HTMLDivElement | null>(null)
+const goSignUp = () => {
+  containerContent.value?.classList.add("sign-up-mode")
+}
+// 点击登录时切换页面
+const goSignIn = () => {
+  containerContent.value?.classList.remove("sign-up-mode")
+}
+
+interface LoginData {
+  username: string
+  password: string
+}
+const loginData = reactive<LoginData>({
+  username: '',
+  password: ''
+})
+
+// 正则表达式验证规则
+const validationRules = {
+  // 用户名：4-20个字符，只允许字母、数字
+  username: /^[a-zA-Z0-9]{4,20}$/,
+  // 密码：6-20个字符，必须包含字母和数字，可以包含特殊字符
+  password: /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d@$!%*#?&]{6,20}$/
+}
+
+// 验证错误信息
+const validationErrors = reactive<LoginData>({
+  username: '',
+  password: ''
+})
+
+// 验证函数
+const validateField = (field: 'username' | 'password', value: string) => {
+  if (!value) {
+    validationErrors[field] = `${field === 'username' ? '用户名' : '密码'}不能为空`
+    return false
+  }
+
+  if (!validationRules[field].test(value)) {
+    if (field === 'username') {
+      validationErrors[field] = '用户名格式不正确：4-20个字符，仅支持字母、数字'
+    } else {
+      validationErrors[field] = '密码格式不正确：6-20个字符，必须包含字母和数字'
+    }
+    return false
+  }
+
+  validationErrors[field] = ''
+  return true
+}
+
+// 验证所有字段
+const validateForm = () => {
+  const isUsernameValid = validateField('username', loginData.username)
+  const isPasswordValid = validateField('password', loginData.password)
+  return isUsernameValid && isPasswordValid
+}
+
+// 登录表单提交请求
+const handleSignInClick = () => {
+  // 验证表单
+  if (!validateForm()) {
+    console.log('表单验证失败', validationErrors)
+    return
+  }
+
+  console.log('表单验证通过，准备登录', loginData)
+  // 这里可以添加实际的登录逻辑
+}
 
 </script>
 
 <template>
-  <div class="">
+  <div class="login">
+    <div class="container-content" ref="containerContent">
+      <div class="forms-container">
+        <div class="signin-signup">
+          <!-- 登录表单 -->
+          <form class="sign-in-form" @submit.prevent="handleSignInClick">
+            <h2 class="title">登录</h2>
+            <div class="input-field" :class="{ 'error': validationErrors.username }">
+              <i class="fas fa-user"></i>
+              <input type="text" placeholder="用户名" v-model="loginData.username"
+                @blur="validateField('username', loginData.username)" @input="validationErrors.username = ''"
+                required />
+            </div>
+            <div class="error-message" v-if="validationErrors.username">
+              {{ validationErrors.username }}
+            </div>
+            <div class="input-field" :class="{ 'error': validationErrors.password }">
+              <i class="fas fa-lock"></i>
+              <input type="password" placeholder="密码" v-model="loginData.password"
+                @blur="validateField('password', loginData.password)" @input="validationErrors.password = ''"
+                required />
+            </div>
+            <div class="error-message" v-if="validationErrors.password">
+              {{ validationErrors.password }}
+            </div>
+            <input type="submit" value="登 录" class="btn solid" />
+          </form>
+          <!-- 注册表单 -->
+          <form class="sign-up-form">
+            <h2 class="title">注册</h2>
+            <div class="input-field">
+              <i class="fas fa-user"></i>
+              <input type="text" placeholder="用户名" />
+            </div>
+            <div class="input-field">
+              <i class="fas fa-envelope"></i>
+              <input type="email" placeholder="邮箱" />
+            </div>
+            <div class="input-field">
+              <i class="fas fa-lock"></i>
+              <input type="password" placeholder="密码" />
+            </div>
+            <input type="submit" class="btn" value="注 册" />
+          </form>
+        </div>
+      </div>
 
+      <!-- 登录/注册切换 -->
+      <div class="panels-container">
+        <div class="panel left-panel">
+          <div class="content">
+            <h3>新用户?</h3>
+            <p>
+              同学,你来了,我们的网站就差你的加入了,点击下方注册按钮加入我们吧!!
+            </p>
+            <button class="btn transparent" id="sign-up-btn" @click="goSignUp">
+              注册
+            </button>
+          </div>
+          <img src="../../assets/images/log.svg" class="image" alt="" />
+        </div>
+        <div class="panel right-panel">
+          <div class="content">
+            <h3>已经是我们自己人了吗?</h3>
+            <p>
+              你直接点击登录按钮,登录到我们这优秀的交友圈里!!
+            </p>
+            <button class="btn transparent" id="sign-in-btn" @click="goSignIn">
+              登 录
+            </button>
+          </div>
+          <img src="../../assets/images/register.svg" class="image" alt="" />
+        </div>
+      </div>
+    </div>
 
   </div>
 </template>
 
-<style lang="scss" scoped></style>
+<style lang="scss" scoped>
+.container-content {
+  position: relative;
+  width: 100%;
+  background-color: #fff;
+  min-height: 100vh;
+  overflow: hidden;
+}
+
+.forms-container {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  top: 0;
+  left: 0;
+}
+
+.signin-signup {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  left: 75%;
+  width: 50%;
+  transition: 1s 0.7s ease-in-out;
+  display: grid;
+  grid-template-columns: 1fr;
+  z-index: 5;
+}
+
+form {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  padding: 0rem 5rem;
+  transition: all 0.2s 0.7s;
+  overflow: hidden;
+  grid-column: 1 / 2;
+  grid-row: 1 / 2;
+}
+
+form.sign-up-form {
+  opacity: 0;
+  z-index: 1;
+}
+
+form.sign-in-form {
+  z-index: 2;
+}
+
+.title {
+  font-size: 2.2rem;
+  color: #444;
+  margin-bottom: 10px;
+}
+
+.input-field {
+  max-width: 380px;
+  width: 100%;
+  background-color: #f0f0f0;
+  margin: 10px 0;
+  height: 55px;
+  border-radius: 55px;
+  display: grid;
+  grid-template-columns: 15% 85%;
+  padding: 0 0.4rem;
+  position: relative;
+}
+
+.input-field i {
+  text-align: center;
+  line-height: 55px;
+  color: #acacac;
+  transition: 0.5s;
+  font-size: 1.1rem;
+}
+
+.input-field input {
+  background: none;
+  outline: none;
+  border: none;
+  line-height: 1;
+  font-weight: 600;
+  font-size: 1.1rem;
+  color: #333;
+}
+
+.input-field input::placeholder {
+  color: #aaa;
+  font-weight: 500;
+}
+
+.social-text {
+  padding: 0.7rem 0;
+  font-size: 1rem;
+}
+
+.social-media {
+  display: flex;
+  justify-content: center;
+}
+
+.social-icon {
+  height: 46px;
+  width: 46px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 0 0.45rem;
+  color: #333;
+  border-radius: 50%;
+  border: 1px solid #333;
+  text-decoration: none;
+  font-size: 1.1rem;
+  transition: 0.3s;
+}
+
+.social-icon:hover {
+  color: #4481eb;
+  border-color: #4481eb;
+}
+
+.btn {
+  width: 150px;
+  background-color: #5995fd;
+  border: none;
+  outline: none;
+  height: 49px;
+  border-radius: 49px;
+  color: #fff;
+  text-transform: uppercase;
+  font-weight: 600;
+  margin: 10px 0;
+  cursor: pointer;
+  transition: 0.5s;
+}
+
+.btn:hover {
+  background-color: #4d84e2;
+}
+
+.panels-container {
+  position: absolute;
+  height: 100%;
+  width: 100%;
+  top: 0;
+  left: 0;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.container-content:before {
+  content: "";
+  position: absolute;
+  height: 2000px;
+  width: 2000px;
+  top: -10%;
+  right: 48%;
+  transform: translateY(-50%);
+  background-image: linear-gradient(-45deg, #4481eb 0%, #04befe 100%);
+  transition: 1.8s ease-in-out;
+  border-radius: 50%;
+  z-index: 6;
+}
+
+.image {
+  width: 100%;
+  transition: transform 1.1s ease-in-out;
+  transition-delay: 0.4s;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: space-around;
+  text-align: center;
+  z-index: 6;
+}
+
+.left-panel {
+  pointer-events: all;
+  padding: 3rem 17% 2rem 12%;
+}
+
+.right-panel {
+  pointer-events: none;
+  padding: 3rem 12% 2rem 17%;
+}
+
+.panel .content {
+  color: #fff;
+  transition: transform 0.9s ease-in-out;
+  transition-delay: 0.6s;
+}
+
+.panel h3 {
+  font-weight: 600;
+  line-height: 1;
+  font-size: 1.5rem;
+}
+
+.panel p {
+  font-size: 0.95rem;
+  padding: 0.7rem 0;
+}
+
+.btn.transparent {
+  margin: 0;
+  background: none;
+  border: 2px solid #fff;
+  width: 130px;
+  height: 41px;
+  font-weight: 600;
+  font-size: 0.8rem;
+}
+
+.right-panel .image,
+.right-panel .content {
+  transform: translateX(800px);
+}
+
+/* ANIMATION */
+
+.container-content.sign-up-mode:before {
+  transform: translate(100%, -50%);
+  right: 52%;
+}
+
+.container-content.sign-up-mode .left-panel .image,
+.container-content.sign-up-mode .left-panel .content {
+  transform: translateX(-800px);
+}
+
+.container-content.sign-up-mode .signin-signup {
+  left: 25%;
+}
+
+.container-content.sign-up-mode form.sign-up-form {
+  opacity: 1;
+  z-index: 2;
+}
+
+.container-content.sign-up-mode form.sign-in-form {
+  opacity: 0;
+  z-index: 1;
+}
+
+.container-content.sign-up-mode .right-panel .image,
+.container-content.sign-up-mode .right-panel .content {
+  transform: translateX(0%);
+}
+
+.container-content.sign-up-mode .left-panel {
+  pointer-events: none;
+}
+
+.container-content.sign-up-mode .right-panel {
+  pointer-events: all;
+}
+
+@media (max-width: 870px) {
+  .container-content {
+    min-height: 800px;
+    height: 100vh;
+  }
+
+  .signin-signup {
+    width: 100%;
+    top: 95%;
+    transform: translate(-50%, -100%);
+    transition: 1s 0.8s ease-in-out;
+  }
+
+  .signin-signup,
+  .container-content.sign-up-mode .signin-signup {
+    left: 50%;
+  }
+
+  .panels-container {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr 2fr 1fr;
+  }
+
+  .panel {
+    flex-direction: row;
+    justify-content: space-around;
+    align-items: center;
+    padding: 2.5rem 8%;
+    grid-column: 1 / 2;
+  }
+
+  .right-panel {
+    grid-row: 3 / 4;
+  }
+
+  .left-panel {
+    grid-row: 1 / 2;
+  }
+
+  .image {
+    width: 200px;
+    transition: transform 0.9s ease-in-out;
+    transition-delay: 0.6s;
+  }
+
+  .panel .content {
+    padding-right: 15%;
+    transition: transform 0.9s ease-in-out;
+    transition-delay: 0.8s;
+  }
+
+  .panel h3 {
+    font-size: 1.2rem;
+  }
+
+  .panel p {
+    font-size: 0.7rem;
+    padding: 0.5rem 0;
+  }
+
+  .btn.transparent {
+    width: 110px;
+    height: 35px;
+    font-size: 0.7rem;
+  }
+
+  .container-content:before {
+    width: 1500px;
+    height: 1500px;
+    transform: translateX(-50%);
+    left: 30%;
+    bottom: 68%;
+    right: initial;
+    top: initial;
+    transition: 2s ease-in-out;
+  }
+
+  .container-content.sign-up-mode:before {
+    transform: translate(-50%, 100%);
+    bottom: 32%;
+    right: initial;
+  }
+
+  .container-content.sign-up-mode .left-panel .image,
+  .container-content.sign-up-mode .left-panel .content {
+    transform: translateY(-300px);
+  }
+
+  .container-content.sign-up-mode .right-panel .image,
+  .container-content.sign-up-mode .right-panel .content {
+    transform: translateY(0px);
+  }
+
+  .right-panel .image,
+  .right-panel .content {
+    transform: translateY(300px);
+  }
+
+  .container-content.sign-up-mode .signin-signup {
+    top: 5%;
+    transform: translate(-50%, 0);
+  }
+}
+
+@media (max-width: 570px) {
+  form {
+    padding: 0 1.5rem;
+  }
+
+  .image {
+    display: none;
+  }
+
+  .panel .content {
+    padding: 0.5rem 1rem;
+  }
+
+  .container-content-content {
+    padding: 1.5rem;
+  }
+
+  .container-content:before {
+    bottom: 72%;
+    left: 50%;
+  }
+
+  .container-content.sign-up-mode:before {
+    bottom: 28%;
+    left: 50%;
+  }
+}
+
+/* 表单验证样式 */
+.error-message {
+  color: #ff4757;
+  font-size: 0.85rem;
+  margin-top: 0.3rem;
+  margin-bottom: 0.5rem;
+  padding-left: 0.5rem;
+  text-align: left;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  animation: shake 0.3s ease-in-out;
+  min-height: 1.2rem;
+  /* 固定最小高度，避免布局跳动 */
+}
+
+.error-message::before {
+  content: "⚠";
+  margin-right: 0.5rem;
+  font-size: 1rem;
+}
+
+/* 错误状态的输入框容器 */
+.input-field.error {
+  background-color: #fff5f5;
+  border: 2px solid #ff4757;
+  box-shadow: 0 0 0 3px rgba(255, 71, 87, 0.1);
+  animation: errorPulse 0.5s ease-in-out;
+  /* 保持原始尺寸和布局 */
+  max-width: 380px;
+  width: 100%;
+  height: 55px;
+  border-radius: 55px;
+  margin: 10px 0;
+  padding: 0 0.4rem;
+  display: grid;
+  grid-template-columns: 15% 85%;
+  position: relative;
+  box-sizing: border-box;
+}
+
+.input-field.error i {
+  color: #ff4757;
+}
+
+.input-field.error input {
+  background: none;
+  color: #333;
+}
+
+.input-field.error input::placeholder {
+  color: #ff9999;
+}
+
+.input-field.error:focus-within {
+  border-color: #ff4757;
+  box-shadow: 0 0 0 3px rgba(255, 71, 87, 0.2);
+}
+
+/* 移除原来的input错误样式 */
+.input-field input.error {
+  border: none !important;
+  background: none !important;
+}
+
+.input-field input.error:focus {
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* 动画效果 */
+@keyframes shake {
+
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  25% {
+    transform: translateX(-5px);
+  }
+
+  75% {
+    transform: translateX(5px);
+  }
+}
+
+@keyframes errorPulse {
+  0% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.02);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+</style>
