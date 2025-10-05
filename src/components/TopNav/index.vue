@@ -12,6 +12,9 @@ const dataSource = [
 ];
 const value = ref('');
 const router = useRouter()
+
+// 从本地获取token
+const loginToken = localStorage.getItem('token')
 </script>
 
 <template>
@@ -38,9 +41,15 @@ const router = useRouter()
       </div>
       <!-- 右菜单 -->
       <div class="right-menu flex text-[var(--color-secondary)] cursor-pointer ">
-        <div class="creator-center hover:bg-[var(--color-bg)] rounded-full h-10 leading-10 self-center px-4 ">创作中心</div>
+        <div class="creator-center hover:bg-[var(--color-bg)] rounded-full h-10 leading-10 self-center px-4 ">创作中心
+        </div>
         <div class="login hover:bg-[var(--color-bg)] rounded-full h-10 leading-10 self-center px-4"
-          @click="router.push('/login')">登录</div>
+          @click="router.push('/login')" v-if="!loginToken">
+          <span>登录</span>
+        </div>
+        <div v-else class="flex items-center">
+          <img src="../../assets/images/头像.jpg" alt="" class="w-10 h-10 rounded-full">
+        </div>
       </div>
     </header>
   </div>

@@ -27,4 +27,16 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
+  server: {
+    host: '0.0.0.0',
+    // port: 4000,
+    proxy: {
+      '/api': {
+        target: 'http://localhost:8081',
+        // secure: false, // 请求是否为https
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api/, ''), //api替换为'',
+      },
+    },
+  },
 })

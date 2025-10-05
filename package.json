@@ -19,6 +19,7 @@
     "@ant-design/icons-vue": "^7.0.1",
     "@types/lodash": "^4.17.20",
     "ant-design-vue": "~4.2.6",
+    "axios": "^1.12.2",
     "lodash": "^4.17.21",
     "pinia": "^3.0.3",
     "v3-waterfall": "^2.0.1",
