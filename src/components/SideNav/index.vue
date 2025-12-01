@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue"
+import { useRouter } from "vue-router"
 defineOptions({ name: 'SideNav' })
 
 // 当前激活的导航项索引，默认为第一个（索引0）
@@ -12,19 +13,11 @@ const handleItemClick = (index: number) => {
 const sideList = ref([
   {
     name: '发现',
-    icon: 'home',
-  },
-  {
-    name: '关注',
-    icon: 'user',
+    icon: 'House',
   },
   {
     name: '通知',
     icon: 'notification',
-  },
-  {
-    name: '视频',
-    icon: 'video',
   },
   {
     name: '消息',
@@ -35,33 +28,61 @@ const sideList = ref([
     icon: 'user',
   },
 ])
+
+const router = useRouter()
+// 点击导航项时跳转
+const goTo = (name: string) => {
+  if (name === '发现') {
+    router.push({
+      path: '/home',
+    })
+  } else if (name === '通知') {
+    router.push({
+      path: '/notification',
+    })
+  } else if (name === '消息') {
+    router.push({
+      path: '/message',
+    })
+  } else if (name === '个人中心') {
+    router.push({
+      path: '/user',
+    })
+  }
+}
 </script>
 
 <template>
   <div class="side-nav w-48 sm:w-56 md:w-64 flex flex-col min-w-0">
     <!-- 可滚动的导航区域 -->
     <div class="side-nav-content overflow-y-auto pt-4 pb-4 scrollbar-hide">
+      <!-- 导航项 -->
+
+      <!-- #region -->
       <ul class="side-nav-list px-2">
-        <!-- 导航项 -->
         <div class="channel-list-content flex flex-col gap-2 ">
           <li
             class="channel-list-item hover:bg-[var(--color-bg)] rounded-full cursor-pointer transition-colors duration-200 text-[var(--color-primary)] font-semibold"
-            :class="{ 'bg-[var(--color-bg)] font-medium': activeIndex === sideList.indexOf(item) }"
-            v-for="item in sideList" :key="item.name" @click="handleItemClick(sideList.indexOf(item))">
+            :class="{ 'bg-[var(--color-bg)] font-medium hover-color': activeIndex === sideList.indexOf(item) }"
+            v-for="item in sideList" :key="item.name" @click="handleItemClick(sideList.indexOf(item)), goTo(item.name)">
             <div class="flex w-full h-10 sm:h-12 items-center gap-2 sm:gap-3 pl-2 sm:pl-4">
-              <div class="side-nav-icon w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0">
-                <img src="../../assets/icons/home.svg" alt="">
+              <div class="side-nav-icon w-5 h-5">
+                <el-icon :size="20">
+                  <component :is="item.icon" />
+                </el-icon>
               </div>
               <span class="text-sm sm:text-base truncate">{{ item.name }}</span>
             </div>
           </li>
         </div>
-        <!-- 备案信息放在列表最底部 -->
-        <div class="app-info pt-2 sm:pt-4 px-1 sm:px-2">
+      </ul>
+      <!-- #endregion -->
+
+      <!-- 备案信息放在列表最底部 -->
+      <!-- <div class="app-info pt-2 sm:pt-4 px-1 sm:px-2">
           <p class="break-words text-xs sm:text-sm text-gray-500 leading-relaxed">
             这是一段文版，这是一段文版这是一段文版这是一段文版这是一段文版这是一段文版这是一段文版这是一段文版这是一段文版这是一段文版这是一段文版</p>
-        </div>
-      </ul>
+        </div> -->
     </div>
   </div>
 </template>

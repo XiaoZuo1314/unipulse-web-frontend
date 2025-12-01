@@ -21,6 +21,7 @@ export default defineConfigWithVueTs(
   {
     rules: {
       '@typescript-eslint/no-explicit-any': ['off'], // 关闭禁止使用any类型的规则
+      'vue/multi-word-component-names': 'off',
     },
   },
   skipFormatting,

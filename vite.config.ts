@@ -6,7 +6,7 @@ import vueDevTools from 'vite-plugin-vue-devtools'
 // 自动引入组件
 import Components from 'unplugin-vue-components/vite'
 // 自动引入组件的解析器
-import { AntDesignVueResolver } from 'unplugin-vue-components/resolvers'
+import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -16,8 +16,8 @@ export default defineConfig({
     // 自动引入组件
     Components({
       resolvers: [
-        AntDesignVueResolver({
-          importStyle: false, // css in js
+        ElementPlusResolver({
+          importStyle: true,
         }),
       ],
     }),
@@ -36,6 +36,13 @@ export default defineConfig({
         // secure: false, // 请求是否为https
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api/, ''), //api替换为'',
+      },
+    },
+  },
+  css: {
+    preprocessorOptions: {
+      scss: {
+        additionalData: `@use "@/styles/global.scss" as *;`,
       },
     },
   },

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-defineOptions({ name: 'FsWaterfall' })
+defineOptions({ name: 'WaterfallCom' })
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from "vue";
 import type { IWaterFallProps, ICardItem, IBookCardPos } from "@/api/FsWaterfall/type";
 import { throttle, debounce } from "lodash";
@@ -163,11 +163,11 @@ onUnmounted(() => {
 
 <template>
   <!-- 瀑布流容器 -->
-  <div class="fs-waterfall-container" ref="containerRef" @scroll="handleScroll">
+  <div class="waterfall-container" ref="containerRef" @scroll="handleScroll">
     <!-- 瀑布流列表 -->
-    <div class="fs-waterfall-list" ref="listRef">
+    <div class="waterfall-list" ref="listRef">
       <!-- 瀑布流卡片 -->
-      <div class="fs-waterfall-item" v-for="(item, index) in state.cardList" :key="item.id" :style="{
+      <div class="waterfall-item" v-for="(item, index) in state.cardList" :key="item.id" :style="{
         width: `${state.cardWidth}px`,
         transform: `translate3d(${state.cardPos[index]?.x}px, ${state.cardPos[index]?.y}px, 0)`,
       }">
@@ -176,7 +176,9 @@ onUnmounted(() => {
       <!-- 加载中 -->
       <div class="loading" v-if="state.loading && !state.isFinish"
         :style="{ top: Math.max(...state.columnHeight) + 'px' }">
-        <a-spin size="small" />
+        <el-icon class="is-loading" size="16">
+          <Loading />
+        </el-icon>
         <span class="loading-text">加载中...</span>
       </div>
     </div>
@@ -184,9 +186,8 @@ onUnmounted(() => {
 
 </template>
 
-
 <style lang="scss" scoped>
-.fs-waterfall {
+.waterfall {
   &-container {
     width: 100%;
     height: 100%;
@@ -217,6 +218,20 @@ onUnmounted(() => {
       .loading-text {
         color: #1890ff;
         font-weight: 500;
+      }
+
+      .is-loading {
+        animation: rotating 2s linear infinite;
+      }
+
+      @keyframes rotating {
+        from {
+          transform: rotate(0deg);
+        }
+
+        to {
+          transform: rotate(360deg);
+        }
       }
 
       &.finished {

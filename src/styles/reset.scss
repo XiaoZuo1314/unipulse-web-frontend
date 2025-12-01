@@ -1,9 +1,9 @@
-@use './fonts.scss';
-// 统一浏览器默认标准盒子模型
+// @use './fonts.scss';
+// 统一浏览器默认IE盒子模型
 // 全局使用字体包
 html {
-  box-sizing: content-box;
-  font-family: 'HarmonyOS';
+  box-sizing: border-box;
+  // font-family: 'HarmonyOS';
 }
 // 清除标签默认间距
 html,
@@ -146,8 +146,8 @@ textarea:focus {
 }
 // 滚动条样式
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 5px;
+  height: 5px;
 }
 /*定义滚动条轨道 内阴影+圆角*/
 ::-webkit-scrollbar-track {

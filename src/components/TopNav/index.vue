@@ -6,8 +6,13 @@ defineOptions({ name: 'TopNav' })
 
 const dataSource = [
   {
-    label: '选项1',
     value: '选项1',
+  },
+  {
+    value: '选项2',
+  },
+  {
+    value: '选项3',
   },
 ];
 const value = ref('');
@@ -15,6 +20,8 @@ const router = useRouter()
 
 // 从本地获取token
 const loginToken = localStorage.getItem('token')
+
+// 跳转创作中心
 </script>
 
 <template>
@@ -31,17 +38,20 @@ const loginToken = localStorage.getItem('token')
       <!-- 搜索框组件 -->
       <div
         class="search-container w-[533px] self-center bg-[var(--color-bg)] pl-3 pr-3 rounded-full h-10 leading-10 flex ml-8">
-        <a-auto-complete v-model:value="value" class="w-full self-center"
-          popup-class-name="certain-category-search-dropdown" :dropdown-match-select-width="500" :options="dataSource"
-          :bordered="false" placeholder="请输入搜索内容">
-        </a-auto-complete>
-        <div class="input-button  w-10 h-10 flex justify-center cursor-pointer">
-          <img src="../../assets/icons/搜索.svg" alt="" class="w-5 h-5 self-center ">
+        <el-autocomplete v-model="value" class="w-full self-center"
+          :fetch-suggestions="(queryString: string, cb: (results: any[]) => void) => cb(dataSource.filter(item => item.value.includes(queryString)))"
+          :trigger-on-focus="false" placeholder="请输入搜索内容" clearable>
+        </el-autocomplete>
+        <div class="input-button  w-10 h-10 flex justify-center cursor-pointer items-center">
+          <el-icon :size="20">
+            <Search />
+          </el-icon>
         </div>
       </div>
       <!-- 右菜单 -->
       <div class="right-menu flex text-[var(--color-secondary)] cursor-pointer ">
-        <div class="creator-center hover:bg-[var(--color-bg)] rounded-full h-10 leading-10 self-center px-4 ">创作中心
+        <div class="creator-center hover:bg-[var(--color-bg)] rounded-full h-10 leading-10 self-center px-4">
+          <span><a href="http://localhost/login?redirect=/index">创作者中心</a></span>
         </div>
         <div class="login hover:bg-[var(--color-bg)] rounded-full h-10 leading-10 self-center px-4"
           @click="router.push('/login')" v-if="!loginToken">
@@ -55,4 +65,11 @@ const loginToken = localStorage.getItem('token')
   </div>
 </template>
 
-<style lang="scss" scoped></style>
+<style lang="scss" scoped>
+/* 隐藏 el-autocomplete 的边框 */
+.top-nav {
+  .search-container {
+    @include clear-border;
+  }
+}
+</style>

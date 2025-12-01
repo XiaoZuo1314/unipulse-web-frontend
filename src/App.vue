@@ -8,19 +8,33 @@ const route = useRoute()
 
 // 判断是否为全屏页面（如登录页）
 const isFullScreenPage = computed(() => {
-  const fullScreenRoutes = ['/login', '/register'] // 可以添加更多需要全屏的路由
+  // 确保路由已经准备好，避免刷新时的闪烁
+  if (!route.path || route.path === '/') {
+    return false
+  }
+  const fullScreenRoutes = ['/login', '/register', '/note'] // 可以添加更多需要全屏的路由
   return fullScreenRoutes.includes(route.path)
+})
+
+// 检查路由是否已准备好
+const isRouterReady = computed(() => {
+  return route.path && route.path !== '/'
 })
 </script>
 
 <template>
+  <!-- 路由加载中的占位 -->
+  <div v-if="!isRouterReady" class="h-screen w-screen flex items-center justify-center"></div>
+
   <!-- 全屏页面布局 -->
-  <div v-if="isFullScreenPage" class="h-screen w-screen">
+  <div v-else-if="isFullScreenPage" class="h-screen w-screen">
     <router-view></router-view>
   </div>
 
   <!-- 正常页面布局 -->
-  <div v-else class="h-screen flex justify-center">
+  <!-- 背景图片 -->
+  <!-- bg-[url('../assets/images/bg.avif')] -->
+  <div v-else class="h-screen flex justify-center ">
     <!-- 居中容器 -->
     <div class="w-full 2xl:container flex flex-col">
       <!-- 顶部导航栏 -->
@@ -42,7 +56,7 @@ const isFullScreenPage = computed(() => {
   </div>
 </template>
 
-<style scoped>
+<style lang="scss" scoped>
 /* 响应式布局优化 */
 .content {
   min-width: 0;

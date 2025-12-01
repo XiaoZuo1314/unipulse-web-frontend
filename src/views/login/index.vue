@@ -2,7 +2,7 @@
 import { reactive, ref } from "vue"
 import { useFormValidation, commonValidationRules } from '@/hooks/useFormValidation'
 import { Login } from "@/api/login/login"
-import { message } from "ant-design-vue"
+import { ElMessage } from "element-plus"
 import { useRouter } from "vue-router"
 import { Register } from "@/api/register/register"
 defineOptions({ name: 'UniLogin' })
@@ -60,7 +60,7 @@ const handleSignInClick = async () => {
     console.log(res.data?.token);
 
     if (res.code === 200) {
-      message.success(`欢迎回来${res.data?.nickname}`)
+      ElMessage.success(`欢迎回来${res.data?.nickname}`)
       // 登录跳转
       router.replace({
         path: '/home'
@@ -68,7 +68,7 @@ const handleSignInClick = async () => {
       // token存本地
       localStorage.setItem('token', res.data?.token || '')
     } else {
-      message.error(res.msg)
+      ElMessage.error(res.msg)
     }
   } catch (error) {
     console.log(error);
@@ -128,13 +128,13 @@ const handleSignUpClick = async () => {
     })
     console.log(res);
     if (res.code === 200) {
-      message.success('注册成功')
+      ElMessage.success('注册成功')
       // 注册跳转
       router.replace({
         path: '/login'
       })
     } else {
-      message.error(res.msg)
+      ElMessage.error(res.msg)
     }
   } catch (error) {
     console.log(error);

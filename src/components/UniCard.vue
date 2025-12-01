@@ -32,13 +32,11 @@ const props = defineProps<{
   &-container {
     width: 100%;
     height: 100%;
-    background-color: #fff;
   }
 
   &-image {
     width: 100%;
     height: v-bind("props.detail.imageHeight + 'px'");
-    border: 1px solid #eee;
     border-radius: 20px;
     background-color: v-bind("props.detail.bgColor");
   }

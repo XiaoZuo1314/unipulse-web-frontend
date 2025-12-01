@@ -12,6 +12,22 @@ const router = createRouter({
       component: () => import('@/views/login/index.vue'),
     },
     {
+      path: '/note',
+      component: () => import('@/views/noteDetail/index.vue'),
+    },
+    {
+      path: '/notification',
+      component: () => import('@/views/notification/index.vue'),
+    },
+    {
+      path: '/message',
+      component: () => import('@/views/message/index.vue'),
+    },
+    {
+      path: '/user',
+      component: () => import('@/views/user/index.vue'),
+    },
+    {
       path: '/',
       redirect: '/home',
     },

@@ -12,7 +12,7 @@ UniPluse Project 是一个使用现代前端技术栈构建的 Web 应用程序�
 - 🔷 **TypeScript** - 完整的 TypeScript 支持
 - ⚡ **Vite** - 极速的开发体验和构建性能
 - 🎨 **Tailwind CSS** - 原子化 CSS 框架，快速构建现代 UI
-- 🐜 **Ant Design Vue** - 企业级 UI 组件库
+🔷 **Element Plus** - 基于 Vue 3 的组件库
 - 🍍 **Pinia** - 新一代状态管理库
 - 🛣️ **Vue Router** - 官方路由管理器
 - 🎯 **HarmonyOS 字体** - 集成鸿蒙字体，提供更好的视觉体验
@@ -29,7 +29,7 @@ UniPluse Project 是一个使用现代前端技术栈构建的 Web 应用程序�
 
 ### UI 框架
 - **Tailwind CSS 3.4.17** - 原子化 CSS 框架
-- **Ant Design Vue 4.2.6** - 企业级 UI 组件库
+- **Element Plus 2.11.7** - 基于 Vue 3 的组件库
 
 ### 状态管理与路由
 - **Pinia 3.0.3** - Vue 官方推荐的状态管理库
@@ -156,7 +156,7 @@ pnpm format
 
 项目配置了组件自动导入：
 
-- **Ant Design Vue** 组件自动导入
+- **Element Plus** 组件自动导入
 - **Vue Router** 组件自动导入
 - 无需手动 import，直接使用组件
 
@@ -200,7 +200,7 @@ chore: 构建/工具相关
 - [Vue 3 文档](https://vuejs.org/)
 - [Vite 文档](https://vitejs.dev/)
 - [Tailwind CSS 文档](https://tailwindcss.com/)
-- [Ant Design Vue 文档](https://antdv.com/)
+- [Element Plus 文档](https://element-plus.org/)
 - [Pinia 文档](https://pinia.vuejs.org/)
 - [TypeScript 文档](https://www.typescriptlang.org/)
 

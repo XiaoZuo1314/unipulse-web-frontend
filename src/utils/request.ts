@@ -1,4 +1,4 @@
-import { message } from 'ant-design-vue'
+import { ElMessage } from 'element-plus'
 import axios, {
   type AxiosInstance,
   type AxiosError,
@@ -89,7 +89,7 @@ class RequestHttp {
           this.handleCode(response.status)
         }
         if (!window.navigator.onLine) {
-          message.error('网络连接失败')
+          ElMessage.error('网络连接失败')
           // 可以跳转到错误页面，也可以不做操作
           // return router.replace({
           //   path: '/404'
@@ -101,10 +101,10 @@ class RequestHttp {
   handleCode(code: number): void {
     switch (code) {
       case 401:
-        message.error('登录失败，请重新登录')
+        ElMessage.error('登录失败，请重新登录')
         break
       default:
-        message.error('请求失败')
+        ElMessage.error('请求失败')
         break
     }
   }
