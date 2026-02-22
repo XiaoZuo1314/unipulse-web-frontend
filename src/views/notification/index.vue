@@ -1,7 +1,7 @@
 <!-- 代码已包含 CSS：使用 TailwindCSS , 安装 TailwindCSS 后方可看到布局样式效果 -->
 <script lang="ts" setup>
 import { ref } from 'vue'
-import TagNav from '@/components/TagNav/index.vue'
+import NavBar from '@/components/NavBar/index.vue'
 import { ChatRound } from '@element-plus/icons-vue'
 
 const isLiked = ref(false)
@@ -15,7 +15,7 @@ const handleLikeClick = () => {
   <div class="min-h-screen bg-white flex flex-col w-full max-w-[1440px] mx-auto items-center">
     <!-- 导航栏 -->
     <nav class="translate-x-[-338px]">
-      <TagNav :categories="[{ categoryId: 1, categoryName: '评论' }, { categoryId: 2, categoryName: '点赞和收藏' }]"></TagNav>
+      <NavBar :categories="[{ id: '1', title: '评论' }, { id: '2', title: '点赞和收藏' }]"></NavBar>
     </nav>
     <!-- Main Content Area -->
     <div class="flex flex-1">

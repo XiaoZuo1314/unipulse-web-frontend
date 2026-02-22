@@ -1,26 +1,26 @@
 <script setup lang="ts">
 import { onMounted, ref, computed } from 'vue'
-import { getCategoryList } from '@/api/Tags/tags';
-import type { Row } from '@/api/Tags/tags';
-import TagNav from '@/components/TagNav/index.vue'
+import { getNavbarList } from '@/api/navbar/navbar';
+import type { NavbarItem } from '@/api/navbar/navbar';
+import NavBar from '@/components/NavBar/index.vue';
 // import data from '@/config/data.json'
 // import data2 from '@/config/data2.json'
 // import type { ICardItem } from "@/api/FsWaterfall/type";
 
 // 导航栏数据
-const categoriesList = ref<Row[]>([]);
+const categoriesList = ref<NavbarItem[]>([]);
 const getCategorys = async () => {
-  const res = await getCategoryList()
-  categoriesList.value = res.data?.rows || []
+  const res = await getNavbarList()
+  categoriesList.value = res.data || []
 }
 
 onMounted(() => {
   getCategorys()
 })
 
-// 过滤出分类ID为11的导航栏
+// 过滤出pid为"0"的导航栏（顶级导航）
 const filteredCategories = computed(() => {
-  return categoriesList.value.filter(item => item.categoryId === 11)
+  return categoriesList.value.filter(item => item.pid === '0')
 })
 
 // 瀑布流布局数据
@@ -59,7 +59,7 @@ const filteredCategories = computed(() => {
 
 <template>
   <div class="follow-index">
-    <TagNav :categories="filteredCategories"></TagNav>
+    <NavBar :categories="filteredCategories"></NavBar>
     <!-- 笔记内容展示 -->
     <main>
       <div class="content"></div>

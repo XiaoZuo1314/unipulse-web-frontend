@@ -172,4 +172,11 @@ export const commonValidationRules = {
       return true
     },
   }),
+
+  // 手机号验证（11位数字，以1开头）
+  phone: {
+    pattern: /^1[3-9]\d{9}$/,
+    required: true,
+    message: '手机号格式不正确：请输入正确的11位手机号',
+  },
 }

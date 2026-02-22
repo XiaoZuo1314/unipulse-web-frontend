@@ -31,6 +31,8 @@ export interface ICardDetail {
   title: string
   author: string
   imageHeight: number
+  url: string
+  avatar?: string
   [key: string]: any
 }
 

@@ -6,81 +6,149 @@ import axios, {
   type AxiosResponse,
   AxiosHeaders,
 } from 'axios'
+import { useUserStore } from '@/stores/userStore'
+
+// 正在刷新token的标志
+let isRefreshing = false
+// 等待队列，存储token刷新期间需要重试的请求
+let requestsQueue: Array<(token: string) => void> = []
+
+// 获取 accessToken 的辅助函数
+const getAccessToken = (): string => {
+  try {
+    const userStoreData = localStorage.getItem('user-store')
+    if (userStoreData) {
+      return JSON.parse(userStoreData).accessToken || ''
+    }
+  } catch (e) {
+    console.error('解析 accessToken 失败:', e)
+  }
+  return ''
+}
+
+// 清除认证信息的辅助函数
+const clearAuth = (): void => {
+  const userStore = useUserStore()
+  userStore.clearUserInfo()
+}
+
 // 数据返回的接口
-// 定义请求响应参数，不含data
 export interface Result {
   code: number
   msg: string
+  message: string
 }
 
 // 请求响应参数，包含data
-interface ResultData<T = any> extends Result {
+export interface ResultData<T = any> extends Result {
   data?: T
 }
+
 const URL: string = '/api'
+
 enum RequestEnums {
   TIMEOUT = 20000,
-  OVERDUE = 600, // 登录失效
+  OVERDUE = 600, // 登录失效（refreshToken也过期）
+  TOKEN_EXPIRED = 401, // token过期，需要刷新
   FAIL = 999, // 请求失败
   SUCCESS = 200, // 请求成功
 }
+
 const config: InternalAxiosRequestConfig = {
-  // 默认地址
   baseURL: URL as string,
-  // 设置超时时间
   timeout: RequestEnums.TIMEOUT as number,
-  // 跨域时候允许携带凭证
   withCredentials: true,
-  // 默认请求头
-  headers: new AxiosHeaders({
-    'Content-Type': 'application/json',
-  }),
+  headers: new AxiosHeaders(),
 }
 
 class RequestHttp {
-  // 定义成员变量并指定类型
   service: AxiosInstance
+
   public constructor(config: InternalAxiosRequestConfig) {
-    // 实例化axios
     this.service = axios.create(config)
 
     /**
      * 请求拦截器
-     * 客户端发送请求 -> [请求拦截器] -> 服务器
-     * token校验(JWT) : 接受服务器返回的token,存储到vuex/pinia/本地储存当中
      */
     this.service.interceptors.request.use(
       (config: InternalAxiosRequestConfig) => {
-        const token = localStorage.getItem('token') || ''
-        config.headers['x-access-token'] = token
+        const token = getAccessToken()
+        // 只有当 token 存在且不为空时才添加到请求头
+        if (token) {
+          config.headers['accessToken'] = token
+        }
         return config
       },
       (error: AxiosError) => {
-        // 请求报错
-        Promise.reject(error)
+        return Promise.reject(error)
       },
     )
 
     /**
      * 响应拦截器
-     * 服务器换返回信息 -> [拦截统一处理] -> 客户端JS获取到信息
      */
     this.service.interceptors.response.use(
       (response: AxiosResponse) => {
-        const { data } = response // 解构
+        const { data } = response
+
+        // token过期，执行无感刷新
+        if (data.code === RequestEnums.TOKEN_EXPIRED) {
+          const originalRequest = response.config
+
+          // 如果正在刷新，将请求加入队列
+          if (isRefreshing) {
+            return new Promise((resolve) => {
+              requestsQueue.push((newToken: string) => {
+                originalRequest.headers['accessToken'] = newToken
+                resolve(this.service(originalRequest))
+              })
+            })
+          }
+
+          // 开始刷新token
+          isRefreshing = true
+
+          return new Promise((resolve, reject) => {
+            const userStore = useUserStore()
+
+            // 调用刷新token方法
+            userStore
+              .getNewToken()
+              .then((tokens) => {
+                if (tokens) {
+                  // 刷新成功，执行队列中的所有请求
+                  requestsQueue.forEach((cb) => cb(tokens.accessToken))
+                  requestsQueue = []
+
+                  // 重试当前请求
+                  originalRequest.headers['accessToken'] = tokens.accessToken
+                  resolve(this.service(originalRequest))
+                } else {
+                  // 刷新失败，清除登录信息
+                  clearAuth()
+                  ElMessage.error('登录已过期，请重新登录')
+                  reject(data)
+                }
+              })
+              .catch((error) => {
+                // 刷新异常，清除登录信息
+                clearAuth()
+                ElMessage.error('登录已过期，请重新登录')
+                reject(error)
+              })
+              .finally(() => {
+                isRefreshing = false
+              })
+          })
+        }
+
+        // 登录完全失效（refreshToken也过期了）
         if (data.code === RequestEnums.OVERDUE) {
-          // 登录信息失效，应跳转到登录页面，并清空本地的token
-          localStorage.setItem('token', '')
-          // router.replace({
-          //   path: '/login'
-          // })
+          clearAuth()
+          ElMessage.error('登录已过期，请重新登录')
           return Promise.reject(data)
         }
-        // 全局错误信息拦截（防止下载文件得时候返回数据流，没有code，直接报错）
-        // if (data.code && data.code !== RequestEnums.SUCCESS) {
-        //   message.error(data) // 此处也可以使用组件提示报错信息
-        //   return Promise.reject(data)
-        // }
+
         return data
       },
       (error: AxiosError) => {
@@ -90,19 +158,14 @@ class RequestHttp {
         }
         if (!window.navigator.onLine) {
           ElMessage.error('网络连接失败')
-          // 可以跳转到错误页面，也可以不做操作
-          // return router.replace({
-          //   path: '/404'
-          // });
         }
+        return Promise.reject(error)
       },
     )
   }
+
   handleCode(code: number): void {
     switch (code) {
-      case 401:
-        ElMessage.error('登录失败，请重新登录')
-        break
       default:
         ElMessage.error('请求失败')
         break

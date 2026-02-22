@@ -1,15 +1,33 @@
 <script setup lang="ts">
-import { ref } from "vue"
-import { useRouter } from "vue-router"
+import { el } from "element-plus/es/locales.mjs"
+import { ref, watch } from "vue"
+import { useRouter, useRoute } from "vue-router"
 defineOptions({ name: 'SideNav' })
 
-// 当前激活的导航项索引，默认为第一个（索引0）
-const activeIndex = ref(0)
+const router = useRouter()
+const route = useRoute()
 
-// 点击导航项时切换激活状态
-const handleItemClick = (index: number) => {
-  activeIndex.value = index
+// 路径到索引的映射
+const pathToIndex: Record<string, number> = {
+  '/home': 0,        // 发现
+  '/notification': 1, // 通知
+  '/message': 2,      // 消息
+  '/publish': 3,      // 发布
+  '/user': 4,         // 个人中心
 }
+
+// 根据当前路由获取激活索引
+const getActiveIndex = (): number => {
+  return pathToIndex[route.path] ?? 0
+}
+
+// 当前激活的导航项索引，根据当前路由初始化
+const activeIndex = ref(getActiveIndex())
+
+// 监听路由变化，更新高亮状态
+watch(() => route.path, () => {
+  activeIndex.value = getActiveIndex()
+})
 const sideList = ref([
   {
     name: '发现',
@@ -24,12 +42,15 @@ const sideList = ref([
     icon: 'message',
   },
   {
+    name: '发布',
+    icon: 'notification',
+  },
+  {
     name: '个人中心',
     icon: 'user',
   },
 ])
 
-const router = useRouter()
 // 点击导航项时跳转
 const goTo = (name: string) => {
   if (name === '发现') {
@@ -48,6 +69,10 @@ const goTo = (name: string) => {
     router.push({
       path: '/user',
     })
+  } else if (name === '发布') {
+    router.push({
+      path: '/publish',
+    })
   }
 }
 </script>
@@ -64,7 +89,7 @@ const goTo = (name: string) => {
           <li
             class="channel-list-item hover:bg-[var(--color-bg)] rounded-full cursor-pointer transition-colors duration-200 text-[var(--color-primary)] font-semibold"
             :class="{ 'bg-[var(--color-bg)] font-medium hover-color': activeIndex === sideList.indexOf(item) }"
-            v-for="item in sideList" :key="item.name" @click="handleItemClick(sideList.indexOf(item)), goTo(item.name)">
+            v-for="item in sideList" :key="item.name" @click="goTo(item.name)">
             <div class="flex w-full h-10 sm:h-12 items-center gap-2 sm:gap-3 pl-2 sm:pl-4">
               <div class="side-nav-icon w-5 h-5">
                 <el-icon :size="20">

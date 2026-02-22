@@ -1,10 +1,11 @@
 import { createPinia } from 'pinia'
+import piniaPluginPersistedstate from 'pinia-plugin-persistedstate'
 
 // 创建pinia实例
 const pinia = createPinia()
+pinia.use(piniaPluginPersistedstate)
 
 export default pinia
 
 // 导出所有store
-// export { useCounterStore } from './counter'
-// 在这里添加其他store的导出
+export { useUserStore } from './userStore'

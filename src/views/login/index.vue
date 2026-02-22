@@ -1,30 +1,37 @@
 <script setup lang="ts">
-import { reactive, ref } from "vue"
+import { reactive, ref, onMounted } from 'vue'
 import { useFormValidation, commonValidationRules } from '@/hooks/useFormValidation'
-import { Login } from "@/api/login/login"
-import { ElMessage } from "element-plus"
-import { useRouter } from "vue-router"
-import { Register } from "@/api/register/register"
+import { Login } from '@/api/login/login'
+import { ElMessage } from 'element-plus'
+import { useRouter } from 'vue-router'
+import { Register } from '@/api/register/register'
+import { useUserStore } from '@/stores/userStore'
 defineOptions({ name: 'UniLogin' })
+
+// 进入登录页时清除过期的用户数据
+onMounted(() => {
+  const userStore = useUserStore()
+  userStore.clearUserInfo()
+})
 
 // 点击注册时切换页面
 const containerContent = ref<HTMLDivElement | null>(null)
 const goSignUp = () => {
-  containerContent.value?.classList.add("sign-up-mode")
+  containerContent.value?.classList.add('sign-up-mode')
 }
 // 点击登录时切换页面
 const goSignIn = () => {
-  containerContent.value?.classList.remove("sign-up-mode")
+  containerContent.value?.classList.remove('sign-up-mode')
 }
 
 // 登录数据类型
 interface LoginData {
-  username: string
+  phone: string
   password: string
 }
 
 const loginData = reactive<LoginData>({
-  username: '',
+  phone: '',
   password: '',
 })
 
@@ -33,20 +40,22 @@ const {
   errors: validationErrors,
   validateField,
   validateForm,
-  clearFieldError
+  clearFieldError,
 } = useFormValidation({
   rules: {
-    username: commonValidationRules.loginUsername,
-    password: commonValidationRules.loginPassword
+    phone: commonValidationRules.phone,
+    password: commonValidationRules.loginPassword,
   },
   fieldNames: {
-    username: '账号',
-    password: '密码'
+    phone: '手机号',
+    password: '密码',
   },
-  formData: loginData
+  formData: loginData,
 })
 
 const router = useRouter()
+const userStore = useUserStore()
+
 // 登录表单提交请求
 const handleSignInClick = async () => {
   // 验证表单
@@ -56,31 +65,41 @@ const handleSignInClick = async () => {
   // 这里可以添加实际的登录逻辑
   try {
     const res = await Login(loginData)
-    console.log(res.data?.nickname);
-    console.log(res.data?.token);
+    console.log(res)
 
+    if (!res) {
+      ElMessage.error('登录失败，请重试')
+      return
+    }
     if (res.code === 200) {
-      ElMessage.success(`欢迎回来${res.data?.nickname}`)
+      // console.log(res.data)
+      ElMessage.success(`欢迎回来${res.data?.userInfo.username}`)
+
+      // 存储用户信息和双token到 Store
+      if (res.data) {
+        userStore.setUserInfo(res.data.userInfo)
+        userStore.setTokens(res.data.accessToken, res.data.refreshToken)
+      }
+
       // 登录跳转
       router.replace({
-        path: '/home'
+        path: '/home',
       })
-      // token存本地
-      localStorage.setItem('token', res.data?.token || '')
     } else {
-      ElMessage.error(res.msg)
+      ElMessage.error(res.msg || '登录失败')
     }
   } catch (error) {
-    console.log(error);
+    console.log(error)
+    ElMessage.error('登录失败，请检查网络连接')
   }
 }
 
 // 注册数据类型
 interface RegisterData {
-  nickname: string,
-  username: string,
-  password: string,
-  againPassword: string,
+  nickname: string
+  username: string
+  password: string
+  againPassword: string
 }
 
 // 注册数据
@@ -88,7 +107,7 @@ const registerData = reactive<RegisterData>({
   nickname: '',
   username: '',
   password: '',
-  againPassword: ''
+  againPassword: '',
 })
 
 // 使用通用验证hooks - 注册表单
@@ -96,21 +115,21 @@ const {
   errors: registerValidationErrors,
   validateField: validateRegisterField,
   validateForm: validateRegisterForm,
-  clearFieldError: clearRegisterFieldError
+  clearFieldError: clearRegisterFieldError,
 } = useFormValidation({
   rules: {
     nickname: commonValidationRules.nickname,
     username: commonValidationRules.username,
     password: commonValidationRules.registerPassword,
-    againPassword: commonValidationRules.confirmPassword('password')
+    againPassword: commonValidationRules.confirmPassword('password'),
   },
   fieldNames: {
     nickname: '用户名',
     username: '账号',
     password: '密码',
-    againPassword: '确认密码'
+    againPassword: '确认密码',
   },
-  formData: registerData
+  formData: registerData,
 })
 
 // 注册提交处理
@@ -124,22 +143,21 @@ const handleSignUpClick = async () => {
     const res = await Register({
       username: registerData.username,
       password: registerData.password,
-      nickname: registerData.nickname
+      nickname: registerData.nickname,
     })
-    console.log(res);
+    console.log(res)
     if (res.code === 200) {
       ElMessage.success('注册成功')
       // 注册跳转
       router.replace({
-        path: '/login'
+        path: '/login',
       })
     } else {
       ElMessage.error(res.msg)
     }
   } catch (error) {
-    console.log(error);
+    console.log(error)
   }
-
 }
 </script>
 
@@ -151,18 +169,28 @@ const handleSignUpClick = async () => {
           <!-- 登录表单 -->
           <form class="sign-in-form" @submit.prevent="handleSignInClick">
             <h2 class="title">登录</h2>
-            <div class="input-field" :class="{ 'error': validationErrors.username }">
+            <div class="input-field" :class="{ error: validationErrors.phone }">
               <i class="fas fa-user"></i>
-              <input type="text" placeholder="账号" v-model="loginData.username"
-                @blur="validateField('username', loginData.username)" @input="clearFieldError('username')" />
+              <input
+                type="text"
+                placeholder="手机号"
+                v-model="loginData.phone"
+                @blur="validateField('phone', loginData.phone)"
+                @input="clearFieldError('phone')"
+              />
             </div>
-            <div class="error-message" v-if="validationErrors.username">
-              {{ validationErrors.username }}
+            <div class="error-message" v-if="validationErrors.phone">
+              {{ validationErrors.phone }}
             </div>
-            <div class="input-field" :class="{ 'error': validationErrors.password }">
+            <div class="input-field" :class="{ error: validationErrors.password }">
               <i class="fas fa-lock"></i>
-              <input type="password" placeholder="密码" v-model="loginData.password"
-                @blur="validateField('password', loginData.password)" @input="clearFieldError('password')" />
+              <input
+                type="password"
+                placeholder="密码"
+                v-model="loginData.password"
+                @blur="validateField('password', loginData.password)"
+                @input="clearFieldError('password')"
+              />
             </div>
             <div class="error-message" v-if="validationErrors.password">
               {{ validationErrors.password }}
@@ -172,38 +200,54 @@ const handleSignUpClick = async () => {
           <!-- 注册表单 -->
           <form class="sign-up-form" @submit.prevent="handleSignUpClick">
             <h2 class="title">注册</h2>
-            <div class="input-field" :class="{ 'error': registerValidationErrors.nickname }">
+            <div class="input-field" :class="{ error: registerValidationErrors.nickname }">
               <i class="fas fa-user"></i>
-              <input type="text" placeholder="用户名" v-model="registerData.nickname"
+              <input
+                type="text"
+                placeholder="用户名"
+                v-model="registerData.nickname"
                 @blur="validateRegisterField('nickname', registerData.nickname)"
-                @input="clearRegisterFieldError('nickname')" />
+                @input="clearRegisterFieldError('nickname')"
+              />
             </div>
             <div class="error-message" v-if="registerValidationErrors.nickname">
               {{ registerValidationErrors.nickname }}
             </div>
-            <div class="input-field" :class="{ 'error': registerValidationErrors.username }">
+            <div class="input-field" :class="{ error: registerValidationErrors.username }">
               <i class="fas fa-envelope"></i>
-              <input type="text" placeholder="账号" v-model="registerData.username"
+              <input
+                type="text"
+                placeholder="账号"
+                v-model="registerData.username"
                 @blur="validateRegisterField('username', registerData.username)"
-                @input="clearRegisterFieldError('username')" />
+                @input="clearRegisterFieldError('username')"
+              />
             </div>
             <div class="error-message" v-if="registerValidationErrors.username">
               {{ registerValidationErrors.username }}
             </div>
-            <div class="input-field" :class="{ 'error': registerValidationErrors.password }">
+            <div class="input-field" :class="{ error: registerValidationErrors.password }">
               <i class="fas fa-lock"></i>
-              <input type="password" placeholder="密码" v-model="registerData.password"
+              <input
+                type="password"
+                placeholder="密码"
+                v-model="registerData.password"
                 @blur="validateRegisterField('password', registerData.password)"
-                @input="clearRegisterFieldError('password')" />
+                @input="clearRegisterFieldError('password')"
+              />
             </div>
             <div class="error-message" v-if="registerValidationErrors.password">
               {{ registerValidationErrors.password }}
             </div>
-            <div class="input-field" :class="{ 'error': registerValidationErrors.againPassword }">
+            <div class="input-field" :class="{ error: registerValidationErrors.againPassword }">
               <i class="fas fa-lock"></i>
-              <input type="password" placeholder="再次确认密码" v-model="registerData.againPassword"
+              <input
+                type="password"
+                placeholder="再次确认密码"
+                v-model="registerData.againPassword"
                 @blur="validateRegisterField('againPassword', registerData.againPassword)"
-                @input="clearRegisterFieldError('againPassword')" />
+                @input="clearRegisterFieldError('againPassword')"
+              />
             </div>
             <div class="error-message" v-if="registerValidationErrors.againPassword">
               {{ registerValidationErrors.againPassword }}
@@ -218,30 +262,21 @@ const handleSignUpClick = async () => {
         <div class="panel left-panel">
           <div class="content">
             <h3>新用户?</h3>
-            <p>
-              同学,你来了,我们的网站就差你的加入了,点击下方注册按钮加入我们吧!!
-            </p>
-            <button class="btn transparent" id="sign-up-btn" @click="goSignUp">
-              注册
-            </button>
+            <p>同学,你来了,我们的网站就差你的加入了,点击下方注册按钮加入我们吧!!</p>
+            <button class="btn transparent" id="sign-up-btn" @click="goSignUp">注册</button>
           </div>
           <img src="../../assets/images/log.svg" class="image" alt="" />
         </div>
         <div class="panel right-panel">
           <div class="content">
             <h3>已经是我们自己人了吗?</h3>
-            <p>
-              你直接点击登录按钮,登录到我们这优秀的交友圈里!!
-            </p>
-            <button class="btn transparent" id="sign-in-btn" @click="goSignIn">
-              登 录
-            </button>
+            <p>你直接点击登录按钮,登录到我们这优秀的交友圈里!!</p>
+            <button class="btn transparent" id="sign-in-btn" @click="goSignIn">登 录</button>
           </div>
           <img src="../../assets/images/register.svg" class="image" alt="" />
         </div>
       </div>
     </div>
-
   </div>
 </template>
 
@@ -397,7 +432,7 @@ form.sign-in-form {
 }
 
 .container-content:before {
-  content: "";
+  content: '';
   position: absolute;
   height: 2000px;
   width: 2000px;
@@ -655,7 +690,7 @@ form.sign-in-form {
 }
 
 .error-message::before {
-  content: "⚠";
+  content: '⚠';
   margin-right: 0.5rem;
   font-size: 1rem;
 }
@@ -710,7 +745,6 @@ form.sign-in-form {
 
 /* 动画效果 */
 @keyframes shake {
-
   0%,
   100% {
     transform: translateX(0);
