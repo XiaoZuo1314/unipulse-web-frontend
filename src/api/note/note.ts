@@ -60,4 +60,22 @@ export const getUserTrend = async (
   return (res as any).data
 }
 
+/**
+ * 搜索笔记
+ * @param keyword 搜索关键词
+ * @param currentPage 当前页码
+ * @param pageSize 每页大小
+ * @returns 笔记列表数据
+ */
+export const searchNotes = async (
+  keyword: string,
+  currentPage: number,
+  pageSize: number
+): Promise<NotePageData> => {
+  const res = await request.post(`/web/es/note/getNoteByDTO/${currentPage}/${pageSize}`, {
+    keyword,
+  })
+  return (res as any).data
+}
+
 export type { NoteItem, NotePageData }

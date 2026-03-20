@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import NProgress from 'nprogress'
 import 'nprogress/nprogress.css'
+import Plyr from 'plyr'
+import 'plyr/dist/plyr.css'
 
 defineOptions({ name: 'NoteDetail' })
 
@@ -26,6 +28,13 @@ const userStore = useUserStore()
 
 // 笔记数据
 const noteData = ref<NoteItem | null>(null)
+
+// Plyr 播放器
+const videoRef = ref<HTMLVideoElement | null>(null)
+const player = ref<Plyr | null>(null)
+
+// 判断是否为视频
+const isVideo = computed(() => noteData.value?.noteType === '1')
 
 // 评论相关
 const commentList = ref<CommentItem[]>([])
@@ -52,7 +61,9 @@ const fetchComments = async () => {
     console.log('res.data?.records:', res?.data?.records)
     console.log('records长度:', res?.data?.records?.length || 0)
     console.log('==========================')
-    commentList.value = res.data?.records || []
+    // 按时间倒序排列，最新评论在顶部
+    const records = res.data?.records || []
+    commentList.value = records.sort((a, b) => b.time - a.time)
   } catch (error) {
     console.error('获取评论失败:', error)
   }
@@ -94,7 +105,7 @@ const handleSendComment = async () => {
             : replyComment.value.id
           : '0',
       replyId: isReplying.value && replyComment.value ? replyComment.value.id : undefined,
-      replyUid: isReplying.value && replyComment.value ? replyComment.value.noteUid : undefined,
+      replyUid: isReplying.value && replyComment.value ? replyComment.value.uid : undefined,
       level: isReplying.value ? 2 : 1,
       content: commentInput.value,
     })
@@ -159,7 +170,8 @@ const displayedChildren = (comment: CommentItem) => {
 
 // 检查评论用户是否是笔记作者
 const isNoteAuthor = (comment: CommentItem) => {
-  return comment.noteUid === noteData.value?.uid
+  // 比较评论发布者的 UID 和笔记作者的 UID
+  return comment.uid === noteData.value?.uid
 }
 
 // 获取笔记ID
@@ -373,7 +385,7 @@ const fetchNoteDetail = async () => {
           checkLikeOrCollection({
             likeOrCollectionId: noteId.value,
             publishUid: data.uid,
-            type: 3,  // 收藏笔记
+            type: 3, // 收藏笔记
           }),
           checkIsFollow(data.uid),
         ])
@@ -397,9 +409,43 @@ const fetchNoteDetail = async () => {
   }
 }
 
+// 初始化视频播放器
+const initVideoPlayer = () => {
+  nextTick(() => {
+    if (isVideo.value && videoRef.value) {
+      player.value = new Plyr(videoRef.value, {
+        controls: [
+          'play-large',
+          'play',
+          'progress',
+          'current-time',
+          'duration',
+          'mute',
+          'volume',
+          'fullscreen',
+        ],
+      })
+    }
+  })
+}
+
+// 监听笔记数据变化，初始化视频播放器
+watch(
+  () => noteData.value,
+  (newData) => {
+    if (newData && newData.noteType === '1') {
+      initVideoPlayer()
+    }
+  },
+)
+
 onMounted(() => {
   fetchNoteDetail()
   fetchComments()
+})
+
+onUnmounted(() => {
+  player.value?.destroy()
 })
 </script>
 
@@ -410,13 +456,25 @@ onMounted(() => {
       v-if="noteData"
       class="w-[1200px] h-full bg-white mx-auto rounded-2xl drop-shadow-lg flex overflow-hidden"
     >
-      <!-- 图片 -->
-      <div class="image-box w-[700px]">
-        <el-carousel height="100%" :autoplay="false" indicator-position="inside">
-          <el-carousel-item v-for="(img, index) in imageList" :key="index">
-            <img :src="img" alt="" class="object-cover w-full h-full" />
-          </el-carousel-item>
-        </el-carousel>
+      <!-- 图片/视频 -->
+      <div
+        class="image-box w-[700px]"
+        :class="isVideo ? 'bg-white flex items-center justify-center' : ''"
+      >
+        <!-- 视频播放 -->
+        <template v-if="isVideo">
+          <video ref="videoRef" class="max-w-full max-h-full">
+            <source :src="imageList[0]" type="video/mp4" />
+          </video>
+        </template>
+        <!-- 图片轮播 -->
+        <template v-else>
+          <el-carousel height="100%" :autoplay="false" indicator-position="inside">
+            <el-carousel-item v-for="(img, index) in imageList" :key="index">
+              <img :src="img" alt="" class="object-cover w-full h-full" />
+            </el-carousel-item>
+          </el-carousel>
+        </template>
       </div>
 
       <!-- 主体内容 -->
@@ -424,18 +482,30 @@ onMounted(() => {
         <!-- 头部信息 -->
         <div class="flex items-center justify-between w-full p-5 user-header">
           <!-- 用户信息 -->
-          <div class="flex items-center gap-5 user-box">
+          <div
+            class="flex items-center gap-5 transition-opacity cursor-pointer user-box hover:opacity-80"
+            @click="router.push({ path: '/user', query: { uid: noteData?.uid } })"
+          >
             <div class="w-12 h-12 overflow-hidden rounded-full logo">
               <img :src="userInfo.avatar" alt="" class="object-cover w-full h-full" />
             </div>
             <div class="username">{{ userInfo.username }}</div>
           </div>
-          <!-- 关注 -->
-          <div v-if="userStore.userInfo?.id !== noteData?.uid" class="follow">
+          <!-- 关注 & 私信 -->
+          <div v-if="userStore.userInfo?.id !== noteData?.uid" class="flex items-center gap-2">
             <el-button v-if="!isFollowed" type="primary" plain round @click="handleFollowClick">
               关注
             </el-button>
             <el-button v-else plain round @click="handleFollowClick">已关注</el-button>
+            <!-- 私信按钮 -->
+            <router-link
+              :to="`/message?uid=${noteData?.uid}&username=${encodeURIComponent(userInfo.username)}&avatar=${encodeURIComponent(userInfo.avatar)}`"
+            >
+              <el-button type="primary" round>
+                <el-icon class="mr-1"><ChatRound /></el-icon>
+                私信
+              </el-button>
+            </router-link>
           </div>
         </div>
 

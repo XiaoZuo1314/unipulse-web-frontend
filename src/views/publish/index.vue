@@ -1,15 +1,37 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
 import type { UploadProps, UploadUserFile, FormInstance, FormRules } from 'element-plus'
-import { Plus, ArrowLeft, EditPen, UploadFilled } from '@element-plus/icons-vue'
+import { Plus, ArrowLeft, EditPen, UploadFilled, Delete } from '@element-plus/icons-vue'
 import { getAllTagList, saveNote, getCategoryTree } from '@/api/publish/publish'
 import type { TagItem, NoteData, CategoryItem } from '@/api/publish/type'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { useUserStore } from '@/stores/userStore'
+import { onBeforeRouteLeave } from 'vue-router'
+
+// 草稿数据结构
+interface DraftNote {
+  id: string
+  title: string
+  content: string
+  category: string
+  visibleType: string
+  images: string[]
+  createdAt: number
+}
 
 const hasUploaded = ref(false)
 const fileList = ref<UploadUserFile[]>([])
 const userStore = useUserStore()
+
+// 上传类型：image | video
+const uploadType = ref<'image' | 'video'>('image')
+const videoFile = ref<File | null>(null)
+const videoPreviewUrl = ref('')
+
+// 草稿箱相关
+const drawerVisible = ref(false)
+const draftList = ref<DraftNote[]>([])
+const DRAFT_STORAGE_KEY = 'note-drafts'
 
 // 表单数据
 const formData = ref({
@@ -148,30 +170,42 @@ const handleSubmit = async () => {
       return
     }
 
-    // 检查是否上传了图片
-    if (fileList.value.length === 0) {
-      ElMessage.warning('请至少上传一张图片')
-      return
-    }
-
     // 检查分类
     if (!formData.value.category) {
       ElMessage.warning('请选择分类')
       return
     }
 
-    // 获取图片文件
-    const files: File[] = []
-    fileList.value.forEach((item) => {
-      if (item.raw) {
-        files.push(item.raw)
+    // 根据上传类型检查文件
+    const isVideoMode = uploadType.value === 'video'
+    if (isVideoMode) {
+      if (!videoFile.value) {
+        ElMessage.warning('请上传视频')
+        return
       }
-    })
+    } else {
+      if (fileList.value.length === 0) {
+        ElMessage.warning('请至少上传一张图片')
+        return
+      }
+    }
 
-    // 获取第一张图片的宽高
+    // 获取文件
+    const files: File[] = []
+    if (isVideoMode && videoFile.value) {
+      files.push(videoFile.value)
+    } else {
+      fileList.value.forEach((item) => {
+        if (item.raw) {
+          files.push(item.raw)
+        }
+      })
+    }
+
+    // 获取封面宽高（仅图片模式）
     let coverWidth = 0
     let coverHeight = 0
-    if (files.length > 0) {
+    if (!isVideoMode && files.length > 0) {
       try {
         const dimensions = await getImageDimensions(files[0])
         coverWidth = dimensions.width
@@ -196,7 +230,7 @@ const handleSubmit = async () => {
       status: '1',
       noteCoverWidth: coverWidth,
       noteCoverHeight: coverHeight,
-      noteType: 0, // 0=图文，1=视频
+      noteType: isVideoMode ? 1 : 0, // 0=图文，1=视频
       uid: userStore.getUserId(),
       username: userStore.getUsername(),
       avatar: userStore.getAvatar(),
@@ -215,6 +249,9 @@ const handleSubmit = async () => {
           selectedTags: [],
         }
         fileList.value = []
+        videoFile.value = null
+        videoPreviewUrl.value = ''
+        uploadType.value = 'image'
         hasUploaded.value = false
         // 重新加载标签
         await loadTags()
@@ -244,11 +281,137 @@ onMounted(() => {
   loadCategories()
 })
 
-// 返回上一页
-const goBack = () => {
+// 检查是否有内容需要保存
+const hasContent = computed(() => {
+  return (
+    fileList.value.length > 0 ||
+    videoFile.value !== null ||
+    formData.value.title ||
+    formData.value.content
+  )
+})
+
+// 清空内容
+const clearContent = () => {
   hasUploaded.value = false
   fileList.value = []
+  videoFile.value = null
+  videoPreviewUrl.value = ''
+  uploadType.value = 'image'
+  formData.value = {
+    title: '',
+    content: '',
+    category: '',
+    visibleType: '',
+    selectedTags: [],
+  }
 }
+
+// 返回上一页
+const goBack = () => {
+  if (hasContent.value) {
+    ElMessageBox.confirm('是否保存到草稿箱？', '提示', {
+      confirmButtonText: '保存',
+      cancelButtonText: '不保存',
+      type: 'warning',
+    })
+      .then(() => {
+        saveDraft()
+        clearContent()
+      })
+      .catch(() => {
+        clearContent()
+      })
+  } else {
+    clearContent()
+  }
+}
+
+// 保存草稿到 localStorage
+const saveDraft = () => {
+  const draft: DraftNote = {
+    id: Date.now().toString(),
+    title: formData.value.title,
+    content: formData.value.content,
+    category: formData.value.category,
+    visibleType: formData.value.visibleType,
+    images: fileList.value.map((f) => f.url as string).filter(Boolean),
+    createdAt: Date.now(),
+  }
+
+  const drafts = JSON.parse(localStorage.getItem(DRAFT_STORAGE_KEY) || '[]')
+  drafts.unshift(draft)
+  localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(drafts))
+  ElMessage.success('已保存到草稿箱')
+}
+
+// 加载草稿列表
+const loadDrafts = () => {
+  draftList.value = JSON.parse(localStorage.getItem(DRAFT_STORAGE_KEY) || '[]')
+}
+
+// 格式化草稿时间
+const formatDraftTime = (timestamp: number): string => {
+  const date = new Date(timestamp)
+  const now = new Date()
+  const diffDays = Math.floor(
+    (now.getTime() - date.getTime()) / (1000 * 60 * 60 * 24),
+  )
+
+  if (diffDays === 0) {
+    return date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
+  } else if (diffDays === 1) {
+    return '昨天'
+  } else if (diffDays < 7) {
+    return `${diffDays}天前`
+  } else {
+    return date.toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit' })
+  }
+}
+
+// 恢复草稿
+const restoreDraft = (draft: DraftNote) => {
+  formData.value = {
+    title: draft.title,
+    content: draft.content,
+    category: draft.category,
+    visibleType: draft.visibleType,
+    selectedTags: [],
+  }
+  fileList.value = draft.images.map((url, index) => ({
+    name: `image-${index}`,
+    url,
+  }))
+  hasUploaded.value = true
+  drawerVisible.value = false
+}
+
+// 删除草稿
+const deleteDraft = (id: string) => {
+  draftList.value = draftList.value.filter((d) => d.id !== id)
+  localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draftList.value))
+  ElMessage.success('草稿已删除')
+}
+
+// 页面退出确认
+onBeforeRouteLeave((to, from, next) => {
+  if (hasContent.value) {
+    ElMessageBox.confirm('是否保存到草稿箱？', '提示', {
+      confirmButtonText: '保存',
+      cancelButtonText: '不保存',
+      type: 'warning',
+    })
+      .then(() => {
+        saveDraft()
+        next()
+      })
+      .catch(() => {
+        next()
+      })
+  } else {
+    next()
+  }
+})
 
 // 字数统计
 const titleCount = computed(() => formData.value.title.length)
@@ -288,6 +451,29 @@ const handleFileChange: UploadProps['onChange'] = async (uploadFile, uploadFiles
   }
 }
 
+// 处理视频上传
+const handleVideoChange: UploadProps['onChange'] = async (uploadFile) => {
+  if (!uploadFile.raw) return
+
+  // 检查文件大小（100MB）
+  const maxSize = 100 * 1024 * 1024
+  if (uploadFile.raw.size > maxSize) {
+    ElMessage.warning('视频文件不能超过100MB')
+    return
+  }
+
+  videoFile.value = uploadFile.raw
+  videoPreviewUrl.value = URL.createObjectURL(uploadFile.raw)
+  hasUploaded.value = true
+}
+
+// 清空视频
+const clearVideo = () => {
+  videoFile.value = null
+  videoPreviewUrl.value = ''
+  hasUploaded.value = false
+}
+
 const dialogImageUrl = ref('')
 const dialogVisible = ref(false)
 
@@ -305,20 +491,49 @@ const handlePictureCardPreview: UploadProps['onPreview'] = (uploadFile) => {
 </script>
 
 <template>
-  <div class="p-10">
+  <div class="p-10 h-[calc(100vh-84px)] overflow-y-auto scrollbar-hide">
     <!-- 拖拽区 -->
     <div v-if="!hasUploaded" class="w-full h-[85vh] p-6 bg-white rounded-lg shadow-md">
       <div class="flex justify-between mb-4 text-xl font-semibold">
-        <span class="border-b-2 border-[#409eff]">上传图片</span>
-        <span class="border-b-2 border-[#409eff]">草稿箱</span>
+        <div class="flex gap-6">
+          <span
+            :class="
+              uploadType === 'image'
+                ? 'border-b-2 border-[#409eff] text-[#409eff]'
+                : 'text-gray-400 cursor-pointer hover:text-gray-600'
+            "
+            @click="uploadType = 'image'"
+          >
+            上传图片
+          </span>
+          <span
+            :class="
+              uploadType === 'video'
+                ? 'border-b-2 border-[#409eff] text-[#409eff]'
+                : 'text-gray-400 cursor-pointer hover:text-gray-600'
+            "
+            @click="uploadType = 'video'"
+          >
+            上传视频
+          </span>
+        </div>
+        <span
+          class="border-b-2 border-[#409eff] cursor-pointer hover:text-[#409eff] transition-colors"
+          @click="drawerVisible = true; loadDrafts()"
+        >
+          草稿箱
+        </span>
       </div>
-      <div class="h-[calc(100%-45px)]">
+
+      <!-- 图片上传区 -->
+      <div v-show="uploadType === 'image'" class="h-[calc(100%-45px)]">
         <el-upload
           class="h-full upload-demo"
           drag
           action="#"
           :auto-upload="false"
           multiple
+          accept="image/*"
           :on-change="handleFileChange"
         >
           <el-icon class="el-icon--upload"><upload-filled /></el-icon>
@@ -331,10 +546,32 @@ const handlePictureCardPreview: UploadProps['onPreview'] = (uploadFile) => {
           </template>
         </el-upload>
       </div>
+
+      <!-- 视频上传区 -->
+      <div v-show="uploadType === 'video'" class="h-[calc(100%-45px)]">
+        <el-upload
+          class="h-full upload-demo"
+          drag
+          action="#"
+          :auto-upload="false"
+          accept="video/*"
+          :limit="1"
+          :on-change="handleVideoChange"
+        >
+          <el-icon class="el-icon--upload"><upload-filled /></el-icon>
+          <div class="el-upload__text">
+            <span class="block mb-2 text-base font-medium">拖拽视频到此上传</span>
+            <em class="text-sm">点击我上传</em>
+          </div>
+          <template #tip>
+            <div class="mb-2 text-base font-medium">视频格式：mp4/mov/avi，视频不超过100MB</div>
+          </template>
+        </el-upload>
+      </div>
     </div>
 
-    <!-- 已上传图片 -->
-    <div v-else class="flex flex-col w-full h-full p-6 bg-white rounded-lg shadow-md">
+    <!-- 已上传图片/视频 -->
+    <div v-else class="flex flex-col w-full p-6 bg-white rounded-lg shadow-md">
       <!-- 顶部标题栏 -->
       <div class="flex items-center mb-5">
         <el-icon
@@ -343,7 +580,9 @@ const handlePictureCardPreview: UploadProps['onPreview'] = (uploadFile) => {
         >
           <ArrowLeft />
         </el-icon>
-        <span class="text-xl font-semibold text-[#1a1a1a]">发布图文</span>
+        <span class="text-xl font-semibold text-[#1a1a1a]">
+          {{ uploadType === 'video' ? '发布视频' : '发布图文' }}
+        </span>
       </div>
 
       <el-dialog v-model="dialogVisible" width="80%">
@@ -377,12 +616,10 @@ const handlePictureCardPreview: UploadProps['onPreview'] = (uploadFile) => {
       <!-- 滚动区域：图片预览区 + 表单内容 -->
       <div class="flex-1 overflow-y-auto">
         <!-- 图片预览区 -->
-        <div class="mb-6">
+        <div v-if="uploadType === 'image'" class="mb-6">
           <div class="text-xl font-semibold text-[#1a1a1a] mb-3">
             图片编辑
-            <span class="text-sm text-[#999999]"
-              >({{ fileList.length }}/{{ fileList.length }})</span
-            >
+            <span class="text-sm text-[#999999]">({{ fileList.length }}/{{ fileList.length }})</span>
           </div>
           <div class="image-upload">
             <el-upload
@@ -395,6 +632,26 @@ const handlePictureCardPreview: UploadProps['onPreview'] = (uploadFile) => {
             >
               <el-icon><Plus /></el-icon>
             </el-upload>
+          </div>
+        </div>
+
+        <!-- 视频预览区 -->
+        <div v-else class="mb-6">
+          <div class="text-xl font-semibold text-[#1a1a1a] mb-3">视频预览</div>
+          <div class="relative">
+            <video
+              :src="videoPreviewUrl"
+              controls
+              class="max-h-[300px] rounded-lg bg-black"
+            ></video>
+            <el-button
+              type="danger"
+              size="small"
+              class="absolute top-2 right-2"
+              @click="clearVideo"
+            >
+              删除视频
+            </el-button>
           </div>
         </div>
 
@@ -524,6 +781,49 @@ const handlePictureCardPreview: UploadProps['onPreview'] = (uploadFile) => {
         <button class="el-button el-button--default" type="button" @click="goBack">取消</button>
       </div>
     </div>
+
+    <!-- 草稿箱抽屉 -->
+    <el-drawer v-model="drawerVisible" title="草稿箱" direction="rtl" size="400px">
+      <div v-if="draftList.length === 0" class="text-center text-gray-400 py-10">
+        暂无草稿
+      </div>
+      <div v-else class="space-y-4">
+        <div
+          v-for="draft in draftList"
+          :key="draft.id"
+          class="p-4 border rounded-lg hover:shadow-md transition-shadow"
+        >
+          <div class="flex gap-3 mb-3">
+            <img
+              v-if="draft.images[0]"
+              :src="draft.images[0]"
+              class="w-16 h-16 object-cover rounded flex-shrink-0"
+            />
+            <div v-else class="w-16 h-16 bg-gray-100 rounded flex-shrink-0 flex items-center justify-center">
+              <el-icon class="text-gray-300 text-2xl"><EditPen /></el-icon>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="font-medium truncate">{{ draft.title || '无标题' }}</div>
+              <div class="text-sm text-gray-400 truncate mt-1">
+                {{ draft.content || '无内容' }}
+              </div>
+              <div class="text-xs text-gray-400 mt-2">
+                {{ formatDraftTime(draft.createdAt) }}
+              </div>
+            </div>
+          </div>
+          <div class="flex justify-end gap-2">
+            <el-button size="small" @click="deleteDraft(draft.id)">
+              <el-icon class="mr-1"><Delete /></el-icon>
+              删除
+            </el-button>
+            <el-button size="small" type="primary" @click="restoreDraft(draft)">
+              继续编辑
+            </el-button>
+          </div>
+        </div>
+      </div>
+    </el-drawer>
   </div>
 </template>
 
@@ -820,6 +1120,16 @@ const handlePictureCardPreview: UploadProps['onPreview'] = (uploadFile) => {
   :deep(.el-input__count) {
     color: #999999;
     font-size: 14px;
+  }
+}
+
+// 隐藏滚动条
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
   }
 }
 </style>

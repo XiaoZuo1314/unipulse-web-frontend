@@ -51,6 +51,11 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      path: '/ai-chat',
+      component: () => import('@/views/aiChat/index.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
       path: '/user',
       component: () => import('@/views/user/index.vue'),
       meta: { requiresAuth: true },
@@ -59,6 +64,14 @@ const router = createRouter({
       path: '/publish',
       component: () => import('@/views/publish/index.vue'),
       meta: { requiresAuth: true },
+    },
+    {
+      path: '/search',
+      component: () => import('@/views/search/index.vue'),
+    },
+    {
+      path: '/demo',
+      component: () => import('@/views/demo/index.vue'),
     },
     {
       path: '/',

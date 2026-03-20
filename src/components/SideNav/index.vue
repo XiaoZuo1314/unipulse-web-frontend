@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { el } from "element-plus/es/locales.mjs"
-import { ref, watch } from "vue"
-import { useRouter, useRoute } from "vue-router"
+import { ref, watch } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
+import { DotLottieVue } from '@lottiefiles/dotlottie-vue'
 defineOptions({ name: 'SideNav' })
 
 const router = useRouter()
@@ -9,11 +9,12 @@ const route = useRoute()
 
 // 路径到索引的映射
 const pathToIndex: Record<string, number> = {
-  '/home': 0,        // 发现
+  '/home': 0, // 发现
   '/notification': 1, // 通知
-  '/message': 2,      // 消息
-  '/publish': 3,      // 发布
-  '/user': 4,         // 个人中心
+  '/message': 2, // 消息
+  '/ai-chat': 3, // AI助手
+  '/publish': 4, // 发布
+  '/user': 5, // 个人中心
 }
 
 // 根据当前路由获取激活索引
@@ -25,9 +26,12 @@ const getActiveIndex = (): number => {
 const activeIndex = ref(getActiveIndex())
 
 // 监听路由变化，更新高亮状态
-watch(() => route.path, () => {
-  activeIndex.value = getActiveIndex()
-})
+watch(
+  () => route.path,
+  () => {
+    activeIndex.value = getActiveIndex()
+  },
+)
 const sideList = ref([
   {
     name: '发现',
@@ -40,6 +44,10 @@ const sideList = ref([
   {
     name: '消息',
     icon: 'message',
+  },
+  {
+    name: 'AI助手',
+    icon: 'ChatDotRound',
   },
   {
     name: '发布',
@@ -65,6 +73,10 @@ const goTo = (name: string) => {
     router.push({
       path: '/message',
     })
+  } else if (name === 'AI助手') {
+    router.push({
+      path: '/ai-chat',
+    })
   } else if (name === '个人中心') {
     router.push({
       path: '/user',
@@ -78,34 +90,51 @@ const goTo = (name: string) => {
 </script>
 
 <template>
-  <div class="side-nav w-48 sm:w-56 md:w-64 flex flex-col min-w-0">
+  <div class="flex flex-col w-48 min-w-0 side-nav sm:w-56 md:w-64">
     <!-- 可滚动的导航区域 -->
-    <div class="side-nav-content overflow-y-auto pt-4 pb-4 scrollbar-hide">
+    <div class="pt-4 pb-4 overflow-y-auto side-nav-content scrollbar-hide">
       <!-- 导航项 -->
 
       <!-- #region -->
-      <ul class="side-nav-list px-2">
-        <div class="channel-list-content flex flex-col gap-2 ">
+      <ul class="px-2 side-nav-list">
+        <div class="flex flex-col gap-2">
           <li
             class="channel-list-item hover:bg-[var(--color-bg)] rounded-full cursor-pointer transition-colors duration-200 text-[var(--color-primary)] font-semibold"
-            :class="{ 'bg-[var(--color-bg)] font-medium hover-color': activeIndex === sideList.indexOf(item) }"
-            v-for="item in sideList" :key="item.name" @click="goTo(item.name)">
-            <div class="flex w-full h-10 sm:h-12 items-center gap-2 sm:gap-3 pl-2 sm:pl-4">
-              <div class="side-nav-icon w-5 h-5">
+            :class="{
+              'bg-[var(--color-bg)] font-medium hover-color':
+                activeIndex === sideList.indexOf(item),
+            }"
+            v-for="item in sideList"
+            :key="item.name"
+            @click="goTo(item.name)"
+          >
+            <div class="flex items-center w-full h-10 gap-2 pl-2 sm:h-12 sm:gap-3 sm:pl-4">
+              <div class="w-5 h-5 side-nav-icon">
                 <el-icon :size="20">
                   <component :is="item.icon" />
                 </el-icon>
               </div>
-              <span class="text-sm sm:text-base truncate">{{ item.name }}</span>
+              <span class="text-sm truncate sm:text-base">{{ item.name }}</span>
             </div>
           </li>
+        </div>
+
+        <div class="px-4 pt-4 lottie-animation">
+          <DotLottieVue
+            src="/Chatting-Illustration.json"
+            autoplay
+            loop
+            style="width: 100%; height: 150px"
+          />
         </div>
       </ul>
       <!-- #endregion -->
 
+      <!-- Lottie 动画 -->
+
       <!-- 备案信息放在列表最底部 -->
-      <!-- <div class="app-info pt-2 sm:pt-4 px-1 sm:px-2">
-          <p class="break-words text-xs sm:text-sm text-gray-500 leading-relaxed">
+      <!-- <div class="px-1 pt-2 app-info sm:pt-4 sm:px-2">
+          <p class="text-xs leading-relaxed text-gray-500 break-words sm:text-sm">
             这是一段文版，这是一段文版这是一段文版这是一段文版这是一段文版这是一段文版这是一段文版这是一段文版这是一段文版这是一段文版这是一段文版</p>
         </div> -->
     </div>

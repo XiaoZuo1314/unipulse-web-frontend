@@ -40,16 +40,37 @@ const handleCategoryClick = (id: string) => {
 }
 
 // 将笔记数据转换为ICardItem格式
-const transformNoteToCardItem = (note: NoteItem): ICardItem => ({
-  id: note.id,
-  url: note.noteCover,
-  width: note.noteCoverWidth,
-  height: note.noteCoverHeight,
-  title: note.title,
-  author: note.username || '匿名',
-  avatar: note.avatar,
-  cid: note.cid,
-})
+// 将笔记数据转换为ICardItem格式
+const transformNoteToCardItem = (note: NoteItem): ICardItem => {
+  // 解析 urls 字段（可能是 JSON 字符串）
+  let videoUrl = note.urls
+  if (typeof note.urls === 'string' && note.urls.startsWith('[')) {
+    try {
+      const urls = JSON.parse(note.urls)
+      videoUrl = urls[0] || note.urls
+    } catch {
+      videoUrl = note.urls
+    }
+  }
+
+  // 视频笔记默认使用 16:9 比例，图片用 3:4 比例
+  const defaultWidth = 300
+  const defaultHeight = note.noteType === '1' ? 169 : 400
+
+  return {
+    id: note.id,
+    url: note.noteCover,
+    width: note.noteCoverWidth || defaultWidth,
+    height: note.noteCoverHeight || defaultHeight,
+    title: note.title,
+    author: note.username || '匿名',
+    avatar: note.avatar,
+    cid: note.cid,
+    likeCount: note.likeCount,
+    noteType: note.noteType,
+    videoUrl: videoUrl,
+  }
+}
 
 // 根据当前分类筛选笔记
 const filteredNotes = ref<ICardItem[]>([])
@@ -87,6 +108,8 @@ const getData = (page: number, pageSize: number) => {
 
 // 获取容器，用于获取整个盒子宽度
 const fContainerRef = ref<HTMLDivElement | null>(null)
+// 瀑布流组件引用
+const waterfallRef = ref<InstanceType<typeof Waterfall> | null>(null)
 // 初始化瀑布流组件列数
 const column = ref<number>(5)
 // 监听容器宽度变化，动态调整列数
@@ -138,6 +161,8 @@ watch(
   () => route.path,
   (newPath) => {
     if (newPath === '/home') {
+      // 重置瀑布流状态
+      waterfallRef.value?.reset()
       fetchAllNotes()
     }
   },
@@ -157,8 +182,16 @@ const handleCardClick = (noteId: string) => {
       <!-- 加载指示器 -->
       <!-- 笔记展示区 -->
       <div class="content" ref="fContainerRef">
+        <!-- 空数据状态 -->
+        <el-empty
+          v-if="waterfallRef?.isEmpty"
+          description="暂无数据"
+          class="empty-state"
+        />
         <!-- 瀑布流组件容器 -->
         <Waterfall
+          v-show="!waterfallRef?.isEmpty"
+          ref="waterfallRef"
           :key="currentCategoryId"
           :bottom="20"
           :column="column"
@@ -177,6 +210,9 @@ const handleCardClick = (noteId: string) => {
                 avatar: item.avatar,
                 bgColor: colorArr[index % (colorArr.length - 1)],
                 noteId: item.id,
+                likeCount: item.likeCount,
+                noteType: item.noteType,
+                videoUrl: item.videoUrl,
               }"
               @click="handleCardClick(String(item.id))"
             ></fs-book-card>
@@ -211,5 +247,12 @@ const handleCardClick = (noteId: string) => {
   width: 100%;
   height: 100%;
   border-radius: 10px;
+}
+
+.empty-state {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
 }
 </style>

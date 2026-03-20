@@ -1,6 +1,7 @@
 <script setup lang="ts">
 defineOptions({ name: 'WaterfallCom' })
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { ElSkeleton, ElSkeletonItem } from 'element-plus'
 import type { IWaterFallProps, ICardItem, IBookCardPos } from '@/api/FsWaterfall/type'
 import { throttle, debounce } from 'lodash'
 
@@ -44,6 +45,9 @@ const minColumn = computed(() => {
   }
 })
 
+// 骨架卡片数量（3行填满屏幕）
+const skeletonCount = computed(() => props.column * 3)
+
 watch(
   () => props.column,
   () => {
@@ -58,12 +62,32 @@ const getCardList = async (page: number, pageSize: number) => {
   state.page++
   if (!list.length) {
     state.isFinish = true
+    state.loading = false
     return
   }
   state.cardList = [...state.cardList, ...list]
   computedCardPos(list)
   state.loading = false
 }
+
+// 重置瀑布流状态并重新加载
+const reset = () => {
+  state.isFinish = false
+  state.loading = false
+  state.page = 1
+  state.cardList = []
+  state.cardPos = []
+  state.columnHeight = new Array(props.column).fill(0)
+  state.preLen = 0
+  // 重新加载数据
+  getCardList(state.page, props.pageSize)
+}
+
+// 暴露给父组件
+defineExpose({
+  isEmpty: computed(() => state.isFinish && state.cardList.length === 0),
+  reset,
+})
 
 const computedCardPos = async (list: ICardItem[]) => {
   computedImageHeight(list)
@@ -167,6 +191,34 @@ onUnmounted(() => {
   <div class="waterfall-container" ref="containerRef" @scroll="handleScroll">
     <!-- 瀑布流列表 -->
     <div class="waterfall-list" ref="listRef">
+      <!-- 骨架屏网格 - 初始加载时显示 -->
+      <el-skeleton
+        v-if="state.loading && state.cardList.length === 0"
+        animated
+      >
+        <template #template>
+          <div class="skeleton-grid">
+            <div
+              v-for="i in skeletonCount"
+              :key="'skeleton-' + i"
+              class="skeleton-card"
+              :style="{ width: `${state.cardWidth}px` }"
+            >
+              <!-- 图片占位 -->
+              <el-skeleton-item variant="image" class="skeleton-image" />
+              <!-- 内容区域 -->
+              <div class="skeleton-content">
+                <el-skeleton-item variant="text" style="width: 90%" />
+                <el-skeleton-item variant="text" style="width: 60%" />
+                <div class="skeleton-footer">
+                  <el-skeleton-item variant="circle" style="width: 20px; height: 20px" />
+                  <el-skeleton-item variant="text" style="width: 40%" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </template>
+      </el-skeleton>
       <!-- 瀑布流卡片 -->
       <div
         class="waterfall-item"
@@ -192,6 +244,15 @@ onUnmounted(() => {
         </el-icon>
         <span class="loading-text">加载中...</span>
       </div> -->
+
+      <!-- 列表结束标识 -->
+      <div
+        v-if="state.isFinish && state.cardList.length > 0"
+        class="the-end"
+        :style="{ top: Math.max(...state.columnHeight) + 20 + 'px' }"
+      >
+        - THE END -
+      </div>
     </div>
   </div>
 </template>
@@ -220,6 +281,16 @@ onUnmounted(() => {
     position: relative;
     overflow-y: scroll; // 注意需要提前设置展示滚动条，如果等数据展示再出现滚动造成计算偏差
     overflow-x: hidden;
+
+    /* 隐藏滚动条 - Firefox */
+    scrollbar-width: none;
+    /* 隐藏滚动条 - IE and Edge */
+    -ms-overflow-style: none;
+
+    /* 隐藏滚动条 - Chrome, Safari, Opera */
+    &::-webkit-scrollbar {
+      display: none;
+    }
   }
 
   &-list {
@@ -274,7 +345,53 @@ onUnmounted(() => {
     left: 0;
     top: 0;
     box-sizing: border-box;
-    transition: all 0.2s;
+    // transition: all 0.2s;
   }
+}
+
+// 骨架屏样式
+.skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(v-bind('props.column'), 1fr);
+  gap: v-bind('props.gap + "px"');
+  padding: 0 4px;
+}
+
+.skeleton-card {
+  background: #fff;
+  border-radius: 20px;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.skeleton-image {
+  width: 100%;
+  height: 200px;
+}
+
+.skeleton-content {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.skeleton-footer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+// 列表结束标识
+.the-end {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 24px 0;
+  font-size: 14px;
+  color: #d1d5db;
+  text-align: center;
+  letter-spacing: 2px;
 }
 </style>

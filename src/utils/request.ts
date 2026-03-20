@@ -49,7 +49,7 @@ const URL: string = '/api'
 enum RequestEnums {
   TIMEOUT = 20000,
   OVERDUE = 600, // 登录失效（refreshToken也过期）
-  TOKEN_EXPIRED = 401, // token过期，需要刷新
+  TOKEN_EXPIRED = 501, // token过期，需要刷新（匹配后端返回的code）
   FAIL = 999, // 请求失败
   SUCCESS = 200, // 请求成功
 }

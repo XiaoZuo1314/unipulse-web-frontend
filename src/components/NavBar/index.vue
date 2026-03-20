@@ -5,6 +5,8 @@ defineOptions({ name: 'NavBar' })
 // 定义 props
 interface Props {
   categories: NavbarItem[]
+  showRecommended?: boolean
+  activeId?: string
 }
 // 定义分类列表项数据类型
 interface NavbarItem {
@@ -14,7 +16,9 @@ interface NavbarItem {
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  categories: () => []
+  categories: () => [],
+  showRecommended: true,
+  activeId: ''
 })
 
 // 过滤出启用的导航项（status 为 "0" 或未设置）
@@ -22,27 +26,32 @@ const enabledCategories = computed(() => {
   return props.categories.filter(item => item.status === '0' || item.status === undefined)
 })
 
-// 添加"推荐"选项到分类列表的开头
+// 添加"推荐"选项到分类列表的开头（可选）
 const displayCategories = computed(() => {
-  return [
-    { id: 'recommended', title: '推荐', status: '0' },
-    ...enabledCategories.value
-  ]
+  const items = props.showRecommended
+    ? [{ id: 'recommended', title: '推荐', status: '0' }, ...enabledCategories.value]
+    : enabledCategories.value
+  return items
 })
 
-// 当前激活的导航项索引，默认为1
-const activeIndex = ref<string>('')
+// 内部激活状态（当没有外部传入 activeId 时使用）
+const internalActiveId = ref<string>('')
 
-// 监听categories变化，默认选中"推荐"项
+// 计算最终的激活索引：优先使用外部传入的 activeId
+const activeIndex = computed(() => {
+  return props.activeId || internalActiveId.value
+})
+
+// 监听categories变化，默认选中第一项（仅在没有外部 activeId 时）
 watch(() => displayCategories.value, (newCategories) => {
-  if (newCategories && newCategories.length > 0 && !activeIndex.value) {
-    activeIndex.value = newCategories[0].id
+  if (newCategories && newCategories.length > 0 && !internalActiveId.value && !props.activeId) {
+    internalActiveId.value = newCategories[0].id
   }
 }, { immediate: true })
 
 // 点击导航项时切换激活状态
 const handleItemClick = (id: string) => {
-  activeIndex.value = id
+  internalActiveId.value = id
 }
 
 // 定义事件

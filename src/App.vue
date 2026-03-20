@@ -24,30 +24,30 @@ const isRouterReady = computed(() => {
 
 <template>
   <!-- 路由加载中的占位 -->
-  <div v-if="!isRouterReady" class="h-screen w-screen flex items-center justify-center"></div>
+  <div v-if="!isRouterReady" class="flex items-center justify-center w-screen h-screen"></div>
 
   <!-- 全屏页面布局 -->
-  <div v-else-if="isFullScreenPage" class="h-screen w-screen">
+  <div v-else-if="isFullScreenPage" class="w-screen h-screen">
     <router-view></router-view>
   </div>
 
   <!-- 正常页面布局 -->
   <!-- 背景图片 -->
   <!-- bg-[url('../assets/images/bg.avif')] -->
-  <div v-else class="h-screen flex justify-center ">
+  <div v-else class="flex h-screen px-10">
     <!-- 居中容器 -->
-    <div class="w-full 2xl:container flex flex-col">
+    <div class="flex flex-col w-full">
       <!-- 顶部导航栏 -->
       <TopNav></TopNav>
       <!-- 主体内容区域 -->
-      <div class="flex-1 flex min-h-0">
+      <div class="flex flex-1 min-h-0">
         <!-- 侧边导航栏 -->
         <div class="flex-shrink-0">
           <SideNav></SideNav>
         </div>
         <!-- 内容区域 -->
         <div class="flex-1 overflow-hidden">
-          <div class="content pl-8">
+          <div class="px-5 content">
             <router-view></router-view>
           </div>
         </div>
@@ -77,6 +77,5 @@ const isRouterReady = computed(() => {
     padding-left: 0.5rem !important;
     padding-right: 0.5rem !important;
   }
-
 }
 </style>
