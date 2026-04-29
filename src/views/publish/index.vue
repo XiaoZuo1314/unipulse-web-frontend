@@ -7,6 +7,7 @@ import type { TagItem, NoteData, CategoryItem } from '@/api/publish/type'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useUserStore } from '@/stores/userStore'
 import { onBeforeRouteLeave } from 'vue-router'
+import { checkSensitiveWords } from '@/utils/sensitiveWords'
 
 // 草稿数据结构
 interface DraftNote {
@@ -22,6 +23,7 @@ interface DraftNote {
 const hasUploaded = ref(false)
 const fileList = ref<UploadUserFile[]>([])
 const userStore = useUserStore()
+const isSubmitting = ref(false)
 
 // 上传类型：image | video
 const uploadType = ref<'image' | 'video'>('image')
@@ -190,6 +192,20 @@ const handleSubmit = async () => {
       }
     }
 
+    // 检查敏感词
+    const titleSensitiveWords = checkSensitiveWords(formData.value.title)
+    const contentSensitiveWords = checkSensitiveWords(formData.value.content)
+    const allSensitiveWords = [...new Set([...titleSensitiveWords, ...contentSensitiveWords])]
+
+    if (allSensitiveWords.length > 0) {
+      ElMessageBox.alert(
+        `您的内容包含敏感词：${allSensitiveWords.join('、')}，请修改后重新发布`,
+        '内容审核提示',
+        { confirmButtonText: '重新编辑', type: 'warning' },
+      )
+      return
+    }
+
     // 获取文件
     const files: File[] = []
     if (isVideoMode && videoFile.value) {
@@ -354,9 +370,7 @@ const loadDrafts = () => {
 const formatDraftTime = (timestamp: number): string => {
   const date = new Date(timestamp)
   const now = new Date()
-  const diffDays = Math.floor(
-    (now.getTime() - date.getTime()) / (1000 * 60 * 60 * 24),
-  )
+  const diffDays = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60 * 24))
 
   if (diffDays === 0) {
     return date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
@@ -542,7 +556,7 @@ const handlePictureCardPreview: UploadProps['onPreview'] = (uploadFile) => {
             <em class="text-sm">点击我上传</em>
           </div>
           <template #tip>
-            <div class="mb-2 text-base font-medium">图片格式：jpg/png/jpeg，单张图片不超过5MB</div>
+            <div class="mb-2 text-base font-medium"></div>
           </template>
         </el-upload>
       </div>
@@ -619,7 +633,9 @@ const handlePictureCardPreview: UploadProps['onPreview'] = (uploadFile) => {
         <div v-if="uploadType === 'image'" class="mb-6">
           <div class="text-xl font-semibold text-[#1a1a1a] mb-3">
             图片编辑
-            <span class="text-sm text-[#999999]">({{ fileList.length }}/{{ fileList.length }})</span>
+            <span class="text-sm text-[#999999]"
+              >({{ fileList.length }}/{{ fileList.length }})</span
+            >
           </div>
           <div class="image-upload">
             <el-upload
@@ -775,39 +791,40 @@ const handlePictureCardPreview: UploadProps['onPreview'] = (uploadFile) => {
 
       <!-- 按钮固定在底部 -->
       <div class="flex justify-start gap-1 pt-4 mt-4 border-t">
-        <button class="el-button el-button--primary" type="button" @click="handleSubmit">
+        <el-button type="primary" :loading="isSubmitting" @click="handleSubmit">
           发布
-        </button>
-        <button class="el-button el-button--default" type="button" @click="goBack">取消</button>
+        </el-button>
+        <el-button :disabled="isSubmitting" @click="goBack">取消</el-button>
       </div>
     </div>
 
     <!-- 草稿箱抽屉 -->
     <el-drawer v-model="drawerVisible" title="草稿箱" direction="rtl" size="400px">
-      <div v-if="draftList.length === 0" class="text-center text-gray-400 py-10">
-        暂无草稿
-      </div>
+      <div v-if="draftList.length === 0" class="py-10 text-center text-gray-400">暂无草稿</div>
       <div v-else class="space-y-4">
         <div
           v-for="draft in draftList"
           :key="draft.id"
-          class="p-4 border rounded-lg hover:shadow-md transition-shadow"
+          class="p-4 transition-shadow border rounded-lg hover:shadow-md"
         >
           <div class="flex gap-3 mb-3">
             <img
               v-if="draft.images[0]"
               :src="draft.images[0]"
-              class="w-16 h-16 object-cover rounded flex-shrink-0"
+              class="flex-shrink-0 object-cover w-16 h-16 rounded"
             />
-            <div v-else class="w-16 h-16 bg-gray-100 rounded flex-shrink-0 flex items-center justify-center">
-              <el-icon class="text-gray-300 text-2xl"><EditPen /></el-icon>
+            <div
+              v-else
+              class="flex items-center justify-center flex-shrink-0 w-16 h-16 bg-gray-100 rounded"
+            >
+              <el-icon class="text-2xl text-gray-300"><EditPen /></el-icon>
             </div>
             <div class="flex-1 min-w-0">
               <div class="font-medium truncate">{{ draft.title || '无标题' }}</div>
-              <div class="text-sm text-gray-400 truncate mt-1">
+              <div class="mt-1 text-sm text-gray-400 truncate">
                 {{ draft.content || '无内容' }}
               </div>
-              <div class="text-xs text-gray-400 mt-2">
+              <div class="mt-2 text-xs text-gray-400">
                 {{ formatDraftTime(draft.createdAt) }}
               </div>
             </div>
