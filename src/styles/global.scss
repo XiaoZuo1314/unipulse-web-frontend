@@ -1,0 +1,50 @@
+// 全局变量定义
+$color-primary: #333333;
+$color-secondary: #333333cc;
+$color-tertiary: #33333399;
+$color-hover: #6dc1f9;
+$color-bg: #f7f7f7;
+$clolor-border: rgba(0, 0, 0, 0.08);
+
+// 全局CSS变量
+:root {
+  --color-primary: #{$color-primary};
+  --color-secondary: #{$color-secondary};
+  --color-tertiary: #{$color-tertiary};
+  --color-hover: #{$color-hover};
+  --color-bg: #{$color-bg};
+}
+
+// 全局样式类
+.primary-color {
+  color: var(--color-primary);
+}
+
+.secondary-color {
+  color: var(--color-secondary);
+}
+
+.tertiary-color {
+  color: var(--color-tertiary);
+}
+
+.hover-color {
+  color: var(--color-hover);
+}
+
+.bg-color {
+  background-color: var(--color-bg);
+}
+
+// 清除element边框
+@mixin clear-border {
+  :deep(.el-input__wrapper) {
+    box-shadow: none !important;
+    border: none !important;
+  }
+
+  :deep(.el-input__wrapper),
+  :deep(.el-input__inner) {
+    background: transparent !important;
+  }
+}
